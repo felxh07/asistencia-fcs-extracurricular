@@ -1,0 +1,1367 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Administración — Control de Asistencia FCS</title>
+  <script src="./config.js"></script>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --surface: #131c31;
+      --surface-2: #1e293b;
+      --border: rgba(148, 163, 184, 0.2);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --blue: #3b82f6;
+      --blue-hover: #2563eb;
+      --green: #10b981;
+      --green-bg: rgba(16, 185, 129, 0.16);
+      --amber: #f59e0b;
+      --amber-bg: rgba(245, 158, 11, 0.18);
+      --red: #ef4444;
+      --red-bg: rgba(239, 68, 68, 0.16);
+      --purple: #8b5cf6;
+      --radius: 14px;
+      --radius-sm: 9px;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      line-height: 1.45;
+    }
+
+    .hidden { display: none !important; }
+
+    .login-wrap {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .login-card {
+      width: 100%;
+      max-width: 400px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 28px 24px;
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.45);
+      text-align: center;
+    }
+
+    .login-icon {
+      width: 60px;
+      height: 60px;
+      margin: 0 auto 14px;
+      border-radius: 16px;
+      background: linear-gradient(135deg, #2563eb, #7c3aed);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .login-card h1 { margin: 0 0 6px; font-size: 1.35rem; font-weight: 800; }
+    .login-card p { margin: 0 0 20px; font-size: 0.9rem; color: var(--muted); }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(15, 23, 42, 0.96);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .topbar-brand { display: flex; align-items: center; gap: 10px; }
+    .topbar-badge {
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(59, 130, 246, 0.2);
+      border: 1px solid rgba(59, 130, 246, 0.45);
+      color: #93c5fd;
+      font-size: 0.72rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+    }
+    .topbar h1 { margin: 0; font-size: 1.05rem; font-weight: 800; }
+    .topbar-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+    .container { max-width: 1180px; margin: 0 auto; padding: 18px 16px 48px; }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 15px 16px;
+    }
+
+    .kpi-label {
+      font-size: 0.74rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      font-weight: 700;
+    }
+
+    .kpi-value { font-size: 1.7rem; font-weight: 900; margin-top: 4px; font-variant-numeric: tabular-nums; }
+    .kpi-sub { font-size: 0.78rem; color: var(--muted); margin-top: 2px; }
+
+    .tabs {
+      display: flex;
+      gap: 6px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 5px;
+      margin-bottom: 18px;
+      overflow-x: auto;
+    }
+
+    .tab-btn {
+      flex: 1;
+      min-width: 145px;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      padding: 10px 14px;
+      border-radius: 9px;
+      font-size: 0.9rem;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.15s;
+    }
+
+    .tab-btn.active {
+      background: var(--blue);
+      color: #ffffff;
+      box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 9px 14px;
+      border-radius: var(--radius-sm);
+      border: 1px solid transparent;
+      font-size: 0.86rem;
+      font-weight: 700;
+      cursor: pointer;
+      text-decoration: none;
+      transition: background 0.15s, opacity 0.15s, transform 0.1s;
+    }
+
+    .btn:active { transform: scale(0.98); }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-primary { background: var(--blue); color: #fff; }
+    .btn-primary:hover:not(:disabled) { background: var(--blue-hover); }
+    .btn-secondary { background: var(--surface-2); color: var(--text); border-color: var(--border); }
+    .btn-secondary:hover:not(:disabled) { background: #293548; }
+    .btn-success { background: #059669; color: #fff; }
+    .btn-success:hover:not(:disabled) { background: #047857; }
+    .btn-warn { background: #b45309; color: #fff; }
+    .btn-danger { background: rgba(239, 68, 68, 0.16); color: #fca5a5; border-color: rgba(239, 68, 68, 0.35); }
+    .btn-sm { padding: 6px 10px; font-size: 0.78rem; }
+
+    .form-control {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      border: 1.5px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 0.92rem;
+      outline: none;
+    }
+
+    .form-control:focus {
+      border-color: var(--blue);
+      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2);
+    }
+
+    .form-label {
+      display: block;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: #cbd5e1;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin-bottom: 6px;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 14px;
+    }
+
+    .form-group { margin-bottom: 14px; }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      margin-bottom: 16px;
+    }
+
+    .toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+
+    .toolbar-left, .toolbar-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    .pill-ok { background: var(--green-bg); color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.4); }
+    .pill-warn { background: var(--amber-bg); color: #fcd34d; border: 1px solid rgba(245, 158, 11, 0.4); }
+    .pill-muted { background: rgba(148, 163, 184, 0.16); color: #cbd5e1; border: 1px solid rgba(148, 163, 184, 0.35); }
+
+    .events-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(330px, 1fr));
+      gap: 14px;
+    }
+
+    .event-card {
+      background: rgba(15, 23, 42, 0.65);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .event-card-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+    .event-id { font-size: 0.74rem; color: #38bdf8; font-weight: 800; }
+    .event-name { font-size: 1.02rem; font-weight: 800; margin: 2px 0 0; }
+    .event-desc { font-size: 0.82rem; color: var(--muted); margin: 0; }
+    .event-chips { display: flex; flex-wrap: wrap; gap: 6px; font-size: 0.78rem; color: #cbd5e1; }
+    .event-chip { background: var(--surface-2); border: 1px solid var(--border); padding: 4px 9px; border-radius: 7px; }
+
+    .event-stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      background: rgba(2, 6, 23, 0.45);
+      border-radius: 10px;
+      padding: 9px;
+      text-align: center;
+    }
+
+    .event-stat-num { font-size: 1.15rem; font-weight: 900; font-variant-numeric: tabular-nums; }
+    .event-stat-lbl { font-size: 0.68rem; color: var(--muted); text-transform: uppercase; font-weight: 700; }
+    .event-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: auto; padding-top: 4px; }
+
+    .table-wrap { width: 100%; overflow-x: auto; border: 1px solid var(--border); border-radius: 10px; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
+    th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid rgba(148, 163, 184, 0.14); white-space: nowrap; }
+    th { background: rgba(15, 23, 42, 0.9); color: #cbd5e1; font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.04em; position: sticky; top: 0; }
+    tbody tr:hover { background: rgba(59, 130, 246, 0.08); }
+    tbody tr.clickable { cursor: pointer; }
+    .td-wrap { white-space: normal; min-width: 190px; }
+
+    .credit-bar {
+      width: 72px;
+      height: 6px;
+      background: rgba(148, 163, 184, 0.25);
+      border-radius: 999px;
+      overflow: hidden;
+      display: inline-block;
+      vertical-align: middle;
+      margin-left: 8px;
+    }
+
+    .credit-bar-fill { height: 100%; background: var(--green); border-radius: 999px; }
+
+    .url-box { display: flex; gap: 8px; align-items: center; margin-bottom: 12px; flex-wrap: wrap; }
+    .url-box input { flex: 1; min-width: 240px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.82rem; }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 80;
+      background: rgba(2, 6, 23, 0.78);
+      backdrop-filter: blur(4px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal {
+      width: 100%;
+      max-width: 680px;
+      max-height: 90vh;
+      overflow-y: auto;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+      box-shadow: 0 24px 50px rgba(0, 0, 0, 0.55);
+    }
+
+    .modal.modal-lg { max-width: 920px; }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 16px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .modal-header h2 { margin: 0; font-size: 1.12rem; font-weight: 800; }
+
+    .modal-footer {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 16px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+    }
+
+    .alert { padding: 11px 14px; border-radius: 10px; font-size: 0.86rem; margin-bottom: 14px; }
+    .alert-err { background: var(--red-bg); border: 1px solid rgba(239, 68, 68, 0.45); color: #fecaca; }
+    .alert-ok { background: var(--green-bg); border: 1px solid rgba(16, 185, 129, 0.45); color: #a7f3d0; }
+
+    .toast {
+      position: fixed;
+      right: 18px;
+      bottom: 18px;
+      z-index: 120;
+      max-width: 380px;
+      background: #0f172a;
+      border: 1px solid rgba(56, 189, 248, 0.5);
+      color: #f8fafc;
+      padding: 12px 16px;
+      border-radius: 12px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
+      font-size: 0.88rem;
+      font-weight: 600;
+    }
+
+    .toast.toast-ok { border-color: rgba(16, 185, 129, 0.7); }
+    .toast.toast-err { border-color: rgba(239, 68, 68, 0.7); }
+
+    .loading-bar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 3px;
+      z-index: 150;
+      background: linear-gradient(90deg, #3b82f6, #10b981, #8b5cf6);
+      animation: pulseBar 1.1s ease-in-out infinite;
+    }
+
+    @keyframes pulseBar { 0%, 100% { opacity: 0.4; } 50% { opacity: 1; } }
+  </style>
+</head>
+<body>
+  <div id="loadingBar" class="loading-bar hidden"></div>
+
+  <!-- ==================== 1. LOGIN ADMIN ==================== -->
+  <main id="screenLogin" class="login-wrap">
+    <section class="login-card">
+      <div class="login-icon">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
+          <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+        </svg>
+      </div>
+      <h1>Panel de Administración</h1>
+      <p>Eventos Extracurriculares y Créditos — FCS 2026B</p>
+
+      <div id="loginError" class="alert alert-err hidden"></div>
+
+      <form id="formLogin">
+        <div class="form-group" style="text-align:left;">
+          <label class="form-label" for="inputPin">PIN de Administrador</label>
+          <input id="inputPin" type="password" class="form-control" placeholder="Ingrese PIN (por defecto: 2026)" autocomplete="current-password" required />
+        </div>
+        <button id="btnLogin" type="submit" class="btn btn-primary" style="width:100%;min-height:46px;">
+          Ingresar al Panel
+        </button>
+      </form>
+    </section>
+  </main>
+
+  <!-- ==================== 2. DASHBOARD ADMIN ==================== -->
+  <div id="screenApp" class="hidden">
+    <header class="topbar">
+      <div class="topbar-brand">
+        <h1>Administración FCS</h1>
+        <span id="topPeriodo" class="topbar-badge">2026B</span>
+      </div>
+      <div class="topbar-actions">
+        <button id="btnRefreshAll" type="button" class="btn btn-secondary btn-sm">Actualizar</button>
+        <a id="linkSheet" href="#" target="_blank" rel="noopener" class="btn btn-secondary btn-sm hidden">Abrir Google Sheets</a>
+        <button id="btnLogout" type="button" class="btn btn-danger btn-sm">Cerrar sesión</button>
+      </div>
+    </header>
+
+    <main class="container">
+      <section class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-label">Eventos Activos</div>
+          <div id="kpiEventosActivos" class="kpi-value">0</div>
+          <div id="kpiEventosTotal" class="kpi-sub">de 0 eventos creados</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Asistencias Completadas</div>
+          <div id="kpiCompletadas" class="kpi-value" style="color:#34d399;">0</div>
+          <div class="kpi-sub">Ingreso + Salida registrados</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Pendientes de Salida</div>
+          <div id="kpiPendientes" class="kpi-value" style="color:#fbbf24;">0</div>
+          <div class="kpi-sub">Solo marcaron ingreso</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Créditos Otorgados</div>
+          <div id="kpiCreditos" class="kpi-value" style="color:#60a5fa;">0.00</div>
+          <div id="kpiEstudiantes" class="kpi-sub">Padrón: 0 estudiantes</div>
+        </div>
+      </section>
+
+      <nav class="tabs" role="tablist">
+        <button type="button" class="tab-btn active" data-tab="eventos">Eventos Extracurriculares</button>
+        <button type="button" class="tab-btn" data-tab="estudiantes">Créditos por Estudiante</button>
+        <button type="button" class="tab-btn" data-tab="config">Configuración y Enlaces</button>
+      </nav>
+
+      <!-- TAB 1: EVENTOS -->
+      <section id="tabEventos">
+        <div class="panel">
+          <div class="toolbar">
+            <div class="toolbar-left">
+              <button id="btnNuevoEvento" type="button" class="btn btn-primary">+ Nuevo Evento</button>
+              <select id="filtroEstadoEvento" class="form-control" style="width:auto;min-width:155px;">
+                <option value="TODOS">Todos los estados</option>
+                <option value="ACTIVO">Solo ACTIVOS</option>
+                <option value="CERRADO">Solo CERRADOS</option>
+                <option value="INACTIVO">Solo INACTIVOS</option>
+              </select>
+            </div>
+            <div class="toolbar-right">
+              <input id="buscarEvento" type="search" class="form-control" style="width:240px;" placeholder="Buscar evento..." />
+            </div>
+          </div>
+
+          <div id="eventsList" class="events-list"></div>
+          <p id="eventsEmpty" class="hidden" style="text-align:center;color:var(--muted);padding:20px 0;">
+            No hay eventos que coincidan con el filtro seleccionado.
+          </p>
+        </div>
+      </section>
+
+      <!-- TAB 2: ESTUDIANTES / CRÉDITOS -->
+      <section id="tabEstudiantes" class="hidden">
+        <div class="panel">
+          <div class="toolbar">
+            <div class="toolbar-left">
+              <input id="buscarEstudiante" type="search" class="form-control" style="width:260px;" placeholder="Buscar por código, DNI o nombre..." />
+              <select id="filtroCiclo" class="form-control" style="width:auto;min-width:130px;">
+                <option value="TODOS">Todos los ciclos</option>
+              </select>
+              <select id="filtroCreditos" class="form-control" style="width:auto;min-width:170px;">
+                <option value="TODOS">Todos los estudiantes</option>
+                <option value="CON_CREDITOS">Con créditos (&gt; 0)</option>
+                <option value="META_OK">Alcanzaron la meta</option>
+                <option value="PENDIENTES">Con salida pendiente</option>
+                <option value="SIN_CREDITOS">Sin créditos (0.00)</option>
+              </select>
+            </div>
+            <div class="toolbar-right">
+              <span id="lblCountEstudiantes" style="font-size:0.82rem;color:var(--muted);">0 resultados</span>
+              <button id="btnExportarCsv" type="button" class="btn btn-success btn-sm">Exportar CSV</button>
+            </div>
+          </div>
+
+          <div class="table-wrap" style="max-height:540px;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Código</th>
+                  <th>DNI</th>
+                  <th>Apellidos y Nombres</th>
+                  <th>Ciclo</th>
+                  <th>Completados</th>
+                  <th>Pend. Salida</th>
+                  <th>Créditos Acumulados</th>
+                  <th>Acción</th>
+                </tr>
+              </thead>
+              <tbody id="tbodyEstudiantes"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: CONFIGURACIÓN Y ENLACES -->
+      <section id="tabConfig" class="hidden">
+        <div class="panel">
+          <h2 style="margin:0 0 12px;font-size:1.05rem;">Enlaces de Acceso (GitHub Pages)</h2>
+          <p style="margin:0 0 14px;font-size:0.86rem;color:var(--muted);">
+            Comparta el <strong>Enlace del Escáner Móvil</strong> con los operadores de puerta (con cámara trasera nativa). Conserve el <strong>Enlace de Administración</strong> solo para coordinadores.
+          </p>
+
+          <label class="form-label">URL Escáner Móvil (Puertas — Ingreso y Salida)</label>
+          <div class="url-box">
+            <input id="urlScanner" type="text" class="form-control" readonly />
+            <button type="button" class="btn btn-primary btn-sm" data-copy="urlScanner">Copiar</button>
+          </div>
+
+          <label class="form-label">URL Web App Administración (Solo Coordinadores)</label>
+          <div class="url-box">
+            <input id="urlAdmin" type="text" class="form-control" readonly />
+            <button type="button" class="btn btn-secondary btn-sm" data-copy="urlAdmin">Copiar</button>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h2 style="margin:0 0 14px;font-size:1.05rem;">Reglas del Sistema</h2>
+          <form id="formConfig">
+            <div class="form-grid">
+              <div class="form-group">
+                <label class="form-label" for="cfgValidarPadron">Validar Padrón 2026B</label>
+                <select id="cfgValidarPadron" class="form-control">
+                  <option value="SI">SI (Exigir matrícula y estado SI)</option>
+                  <option value="NO">NO (Modo abierto)</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="cfgDuplicados">Permitir Duplicados por Turno</label>
+                <select id="cfgDuplicados" class="form-control">
+                  <option value="NO">NO (Bloquear doble lectura)</option>
+                  <option value="SI">SI (Permitir múltiples)</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="cfgPeriodo">Periodo Activo</label>
+                <input id="cfgPeriodo" type="text" class="form-control" maxlength="20" required />
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="cfgMeta">Meta de Créditos del Semestre</label>
+                <input id="cfgMeta" type="number" step="0.25" min="0" class="form-control" required />
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="cfgNuevoPin">Cambiar PIN Admin (Opcional)</label>
+                <input id="cfgNuevoPin" type="password" class="form-control" placeholder="Dejar vacío para mantener actual" minlength="4" />
+              </div>
+            </div>
+            <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:8px;">
+              <button id="btnGuardarConfig" type="submit" class="btn btn-primary">Guardar Configuración</button>
+              <button id="btnSincronizarResumen" type="button" class="btn btn-secondary">Sincronizar fórmulas de Resumen_Creditos</button>
+            </div>
+          </form>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- MODAL CREAR / EDITAR EVENTO -->
+  <div id="modalEvento" class="modal-backdrop hidden">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="modalEventoTitulo">Nuevo Evento Extracurricular</h2>
+        <button type="button" class="btn btn-secondary btn-sm" data-close-modal="modalEvento">Cerrar</button>
+      </div>
+      <form id="formEvento">
+        <input id="evId" type="hidden" />
+        <div class="form-group">
+          <label class="form-label" for="evNombre">Nombre del Evento / Curso</label>
+          <input id="evNombre" type="text" class="form-control" placeholder="Ej. Curso Taller de Primeros Auxilios" required maxlength="120" />
+        </div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label class="form-label" for="evFecha">Fecha del Evento</label>
+            <input id="evFecha" type="date" class="form-control" required />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="evCreditos">Puntaje de Créditos</label>
+            <input id="evCreditos" type="number" step="0.25" min="0" max="20" class="form-control" placeholder="Ej. 0.50 o 1.00" required />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="evPeriodo">Periodo</label>
+            <input id="evPeriodo" type="text" class="form-control" value="2026B" required maxlength="20" />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="evRequiereSalida">¿Requiere Salida?</label>
+            <select id="evRequiereSalida" class="form-control">
+              <option value="SI">SI (Exige Ingreso + Salida)</option>
+              <option value="NO">NO (Completa solo con Ingreso)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="evEstado">Estado</label>
+            <select id="evEstado" class="form-control">
+              <option value="ACTIVO">ACTIVO (Visible en escáneres)</option>
+              <option value="INACTIVO">INACTIVO (Programado / Oculto)</option>
+              <option value="CERRADO">CERRADO (Finalizado)</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="evDescripcion">Descripción / Lugar / Ponente (Opcional)</label>
+          <input id="evDescripcion" type="text" class="form-control" placeholder="Ej. Auditorio FCS - 9:00 a.m." maxlength="180" />
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close-modal="modalEvento">Cancelar</button>
+          <button id="btnGuardarEvento" type="submit" class="btn btn-primary">Guardar Evento</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL ASISTENTES DEL EVENTO -->
+  <div id="modalDetalleEvento" class="modal-backdrop hidden">
+    <div class="modal modal-lg">
+      <div class="modal-header">
+        <div>
+          <h2 id="detEvTitulo">Asistentes del Evento</h2>
+          <div id="detEvSub" style="font-size:0.82rem;color:var(--muted);margin-top:2px;">-</div>
+        </div>
+        <button type="button" class="btn btn-secondary btn-sm" data-close-modal="modalDetalleEvento">Cerrar</button>
+      </div>
+
+      <div class="toolbar">
+        <div class="toolbar-left">
+          <input id="buscarAsistEv" type="search" class="form-control" style="width:230px;" placeholder="Filtrar asistente..." />
+          <select id="filtroEstadoAsistEv" class="form-control" style="width:auto;">
+            <option value="TODOS">Todos</option>
+            <option value="COMPLETADA">Completadas</option>
+            <option value="PENDIENTE_SALIDA">Pendientes de Salida</option>
+          </select>
+        </div>
+        <div class="toolbar-right">
+          <button id="btnGenerarActaDesdeModal" type="button" class="btn btn-success btn-sm">Generar Acta en Sheets</button>
+        </div>
+      </div>
+
+      <div id="actaLinkBox" class="alert alert-ok hidden"></div>
+
+      <div class="table-wrap" style="max-height:430px;">
+        <table>
+          <thead>
+            <tr>
+              <th>Código</th>
+              <th>Apellidos y Nombres</th>
+              <th>Ciclo</th>
+              <th>Ingreso</th>
+              <th>Salida</th>
+              <th>Estado</th>
+              <th>Créd.</th>
+              <th>Acción</th>
+            </tr>
+          </thead>
+          <tbody id="tbodyAsistEvento"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL HISTORIAL ESTUDIANTE -->
+  <div id="modalDetalleEst" class="modal-backdrop hidden">
+    <div class="modal">
+      <div class="modal-header">
+        <div>
+          <h2 id="detEstNombre">Historial del Estudiante</h2>
+          <div id="detEstSub" style="font-size:0.82rem;color:var(--muted);margin-top:2px;">-</div>
+        </div>
+        <button type="button" class="btn btn-secondary btn-sm" data-close-modal="modalDetalleEst">Cerrar</button>
+      </div>
+      <div id="detEstTotal" class="alert alert-ok" style="font-weight:800;"></div>
+      <div class="table-wrap" style="max-height:360px;">
+        <table>
+          <thead>
+            <tr>
+              <th>Evento</th>
+              <th>Ingreso</th>
+              <th>Salida</th>
+              <th>Estado</th>
+              <th>Créditos</th>
+            </tr>
+          </thead>
+          <tbody id="tbodyDetEst"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const SESSION_PIN_KEY = 'fcs_admin_pin_session';
+
+      const state = {
+        pin: '',
+        sheetUrl: '',
+        config: {
+          validarPadron: 'SI',
+          permitirDuplicados: 'NO',
+          periodoActivo: '2026B',
+          metaCreditos: 2.0
+        },
+        kpis: {},
+        eventos: [],
+        estudiantes: [],
+        estudiantesFiltrados: [],
+        detalleEventoActual: null,
+        asistentesEventoActual: [],
+        toastTimer: null
+      };
+
+      const $ = function (id) { return document.getElementById(id); };
+
+      function setLoading(flag) { $('loadingBar').classList.toggle('hidden', !flag); }
+
+      function showToast(msg, type) {
+        const t = $('toast');
+        t.textContent = msg;
+        t.className = 'toast ' + (type === 'err' ? 'toast-err' : 'toast-ok');
+        clearTimeout(state.toastTimer);
+        state.toastTimer = setTimeout(function () { t.classList.add('hidden'); }, 3600);
+      }
+
+      function escapeHtml(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+      }
+
+      function openModal(id) { $(id).classList.remove('hidden'); }
+      function closeModal(id) { $(id).classList.add('hidden'); }
+
+      function cerrarSesion(msg) {
+        state.pin = '';
+        try { sessionStorage.removeItem(SESSION_PIN_KEY); } catch (e) {}
+        $('screenApp').classList.add('hidden');
+        $('screenLogin').classList.remove('hidden');
+        $('inputPin').value = '';
+        if (msg) {
+          $('loginError').textContent = msg;
+          $('loginError').classList.remove('hidden');
+        } else {
+          $('loginError').classList.add('hidden');
+        }
+      }
+
+      /* ==================== LOGIN Y CARGA ==================== */
+      function intentarLogin(pin) {
+        $('loginError').classList.add('hidden');
+        $('btnLogin').disabled = true;
+        setLoading(true);
+
+        window.callApi('adminLogin', { pin: pin })
+          .then(function (res) {
+            $('btnLogin').disabled = false;
+            setLoading(false);
+            if (!res || !res.ok) {
+              $('loginError').textContent = (res && res.error) || 'PIN incorrecto.';
+              $('loginError').classList.remove('hidden');
+              return;
+            }
+            state.pin = pin;
+            try { sessionStorage.setItem(SESSION_PIN_KEY, pin); } catch (e) {}
+            $('screenLogin').classList.add('hidden');
+            $('screenApp').classList.remove('hidden');
+            cargarDashboard();
+          })
+          .catch(function (err) {
+            $('btnLogin').disabled = false;
+            setLoading(false);
+            $('loginError').textContent = 'Error de conexión: ' + (err && err.message ? err.message : err);
+            $('loginError').classList.remove('hidden');
+          });
+      }
+
+      function cargarDashboard() {
+        if (!state.pin) return;
+        setLoading(true);
+        window.callApi('adminObtenerDashboard', { pin: state.pin })
+          .then(function (res) {
+            setLoading(false);
+            if (!res || !res.ok) {
+              if (res && res.authError) { cerrarSesion(res.error); return; }
+              showToast((res && res.error) || 'Error al cargar datos.', 'err');
+              return;
+            }
+            state.sheetUrl = res.sheetUrl || '';
+            state.config = res.config || state.config;
+            state.kpis = res.kpis || {};
+            state.eventos = res.eventos || [];
+            state.estudiantes = res.estudiantes || [];
+            renderDashboard();
+          })
+          .catch(function (err) {
+            setLoading(false);
+            showToast('Error al cargar dashboard: ' + (err && err.message ? err.message : err), 'err');
+          });
+      }
+
+      function renderDashboard() {
+        $('topPeriodo').textContent = state.config.periodoActivo || '2026B';
+        if (state.sheetUrl) {
+          $('linkSheet').href = state.sheetUrl;
+          $('linkSheet').classList.remove('hidden');
+        }
+
+        $('kpiEventosActivos').textContent = String(state.kpis.eventosActivos || 0);
+        $('kpiEventosTotal').textContent = 'de ' + String(state.kpis.totalEventos || 0) + ' eventos creados';
+        $('kpiCompletadas').textContent = String(state.kpis.totalCompletadas || 0);
+        $('kpiPendientes').textContent = String(state.kpis.totalPendientes || 0);
+        $('kpiCreditos').textContent = Number(state.kpis.totalCreditosOtorgados || 0).toFixed(2);
+        $('kpiEstudiantes').textContent = 'Padrón: ' + String(state.kpis.totalEstudiantes || 0) + ' estudiantes';
+
+        const ciclosSet = {};
+        state.estudiantes.forEach(function (e) { if (e.ciclo) ciclosSet[e.ciclo] = true; });
+        const ciclos = Object.keys(ciclosSet).sort();
+        const selCiclo = $('filtroCiclo');
+        const prevCiclo = selCiclo.value || 'TODOS';
+        selCiclo.innerHTML = '<option value="TODOS">Todos los ciclos</option>';
+        ciclos.forEach(function (c) {
+          const opt = document.createElement('option');
+          opt.value = c;
+          opt.textContent = c;
+          selCiclo.appendChild(opt);
+        });
+        selCiclo.value = ciclosSet[prevCiclo] ? prevCiclo : 'TODOS';
+
+        // URLs del propio sitio en GitHub Pages
+        try {
+          $('urlScanner').value = new URL('./', window.location.href).href;
+          $('urlAdmin').value = new URL('./admin.html', window.location.href).href;
+        } catch (e) {
+          $('urlScanner').value = window.location.href;
+          $('urlAdmin').value = window.location.href;
+        }
+
+        $('cfgValidarPadron').value = state.config.validarPadron || 'SI';
+        $('cfgDuplicados').value = state.config.permitirDuplicados || 'NO';
+        $('cfgPeriodo').value = state.config.periodoActivo || '2026B';
+        $('cfgMeta').value = Number(state.config.metaCreditos || 2).toFixed(2);
+        $('cfgNuevoPin').value = '';
+
+        renderEventos();
+        renderEstudiantes();
+      }
+
+      /* ==================== RENDER EVENTOS ==================== */
+      function renderEventos() {
+        const q = $('buscarEvento').value.trim().toLowerCase();
+        const estFiltro = $('filtroEstadoEvento').value;
+
+        const filtrados = state.eventos.filter(function (ev) {
+          if (estFiltro !== 'TODOS' && ev.estado !== estFiltro) return false;
+          if (q && (ev.nombre.toLowerCase().indexOf(q) === -1 && ev.idEvento.toLowerCase().indexOf(q) === -1)) return false;
+          return true;
+        });
+
+        const list = $('eventsList');
+        list.innerHTML = '';
+        $('eventsEmpty').classList.toggle('hidden', filtrados.length > 0);
+
+        filtrados.forEach(function (ev) {
+          const pillCls = ev.estado === 'ACTIVO' ? 'pill-ok' : (ev.estado === 'CERRADO' ? 'pill-muted' : 'pill-warn');
+          const toggleLabel = ev.estado === 'ACTIVO' ? 'Cerrar' : 'Activar';
+          const nextEstado = ev.estado === 'ACTIVO' ? 'CERRADO' : 'ACTIVO';
+
+          const card = document.createElement('article');
+          card.className = 'event-card';
+          card.innerHTML =
+            '<div class="event-card-top">' +
+              '<div>' +
+                '<div class="event-id">' + escapeHtml(ev.idEvento) + ' · ' + escapeHtml(ev.periodo) + '</div>' +
+                '<h3 class="event-name">' + escapeHtml(ev.nombre) + '</h3>' +
+              '</div>' +
+              '<span class="pill ' + pillCls + '">' + escapeHtml(ev.estado) + '</span>' +
+            '</div>' +
+            (ev.descripcion ? '<p class="event-desc">' + escapeHtml(ev.descripcion) + '</p>' : '') +
+            '<div class="event-chips">' +
+              '<span class="event-chip">Fecha: <strong>' + escapeHtml(ev.fecha || '-') + '</strong></span>' +
+              '<span class="event-chip">Créditos: <strong style="color:#38bdf8;">' + Number(ev.creditos || 0).toFixed(2) + '</strong></span>' +
+              '<span class="event-chip">' + (ev.requiereSalida === 'NO' ? 'Solo Ingreso' : 'Ingreso + Salida') + '</span>' +
+            '</div>' +
+            '<div class="event-stats">' +
+              '<div><div class="event-stat-num">' + ev.ingresos + '</div><div class="event-stat-lbl">Ingresos</div></div>' +
+              '<div><div class="event-stat-num" style="color:#34d399;">' + ev.completadas + '</div><div class="event-stat-lbl">Completadas</div></div>' +
+              '<div><div class="event-stat-num" style="color:#fbbf24;">' + ev.pendientesSalida + '</div><div class="event-stat-lbl">Pend. Salida</div></div>' +
+            '</div>' +
+            '<div class="event-actions">' +
+              '<button type="button" class="btn btn-primary btn-sm" data-act="ver" data-id="' + escapeHtml(ev.idEvento) + '">Ver Asistentes</button>' +
+              '<button type="button" class="btn btn-success btn-sm" data-act="acta" data-id="' + escapeHtml(ev.idEvento) + '">Generar Acta</button>' +
+              '<button type="button" class="btn btn-secondary btn-sm" data-act="editar" data-id="' + escapeHtml(ev.idEvento) + '">Editar</button>' +
+              '<button type="button" class="btn btn-warn btn-sm" data-act="estado" data-id="' + escapeHtml(ev.idEvento) + '" data-next="' + nextEstado + '">' + toggleLabel + '</button>' +
+            '</div>';
+          list.appendChild(card);
+        });
+      }
+
+      /* ==================== RENDER ESTUDIANTES ==================== */
+      function renderEstudiantes() {
+        const q = $('buscarEstudiante').value.trim().toLowerCase();
+        const ciclo = $('filtroCiclo').value;
+        const fCred = $('filtroCreditos').value;
+        const meta = Number(state.config.metaCreditos || 2);
+
+        const filtrados = state.estudiantes.filter(function (e) {
+          if (ciclo !== 'TODOS' && e.ciclo !== ciclo) return false;
+          if (fCred === 'CON_CREDITOS' && e.creditosAcumulados <= 0) return false;
+          if (fCred === 'META_OK' && e.creditosAcumulados < meta) return false;
+          if (fCred === 'PENDIENTES' && e.eventosPendientes <= 0) return false;
+          if (fCred === 'SIN_CREDITOS' && e.creditosAcumulados > 0) return false;
+          if (q) {
+            const hay = (e.codigo + ' ' + e.dni + ' ' + e.apellidosNombres).toLowerCase();
+            if (hay.indexOf(q) === -1) return false;
+          }
+          return true;
+        });
+
+        state.estudiantesFiltrados = filtrados;
+        $('lblCountEstudiantes').textContent = filtrados.length + ' estudiantes';
+
+        const tbody = $('tbodyEstudiantes');
+        tbody.innerHTML = '';
+
+        if (!filtrados.length) {
+          tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;color:var(--muted);padding:20px;">No se encontraron estudiantes con ese filtro.</td></tr>';
+          return;
+        }
+
+        const frag = document.createDocumentFragment();
+        filtrados.forEach(function (e) {
+          const pct = meta > 0 ? Math.min(100, Math.round((e.creditosAcumulados / meta) * 100)) : 0;
+          const tr = document.createElement('tr');
+          tr.className = 'clickable';
+          tr.innerHTML =
+            '<td><strong>' + escapeHtml(e.codigo) + '</strong></td>' +
+            '<td>' + escapeHtml(e.dni || '-') + '</td>' +
+            '<td class="td-wrap">' + escapeHtml(e.apellidosNombres) + '</td>' +
+            '<td>' + escapeHtml(e.ciclo) + '</td>' +
+            '<td><span class="pill ' + (e.eventosCompletados > 0 ? 'pill-ok' : 'pill-muted') + '">' + e.eventosCompletados + '</span></td>' +
+            '<td>' + (e.eventosPendientes > 0 ? '<span class="pill pill-warn">' + e.eventosPendientes + '</span>' : '0') + '</td>' +
+            '<td><strong>' + Number(e.creditosAcumulados).toFixed(2) + '</strong>' +
+              '<span class="credit-bar"><span class="credit-bar-fill" style="width:' + pct + '%;"></span></span>' +
+            '</td>' +
+            '<td><button type="button" class="btn btn-secondary btn-sm" data-ver-est="' + escapeHtml(e.codigo) + '">Historial</button></td>';
+          frag.appendChild(tr);
+        });
+        tbody.appendChild(frag);
+      }
+
+      /* ==================== MODALES ==================== */
+      function abrirModalNuevoEvento() {
+        $('modalEventoTitulo').textContent = 'Nuevo Evento Extracurricular';
+        $('evId').value = '';
+        $('evNombre').value = '';
+        const hoy = new Date();
+        $('evFecha').value = hoy.getFullYear() + '-' + String(hoy.getMonth() + 1).padStart(2, '0') + '-' + String(hoy.getDate()).padStart(2, '0');
+        $('evCreditos').value = '0.50';
+        $('evPeriodo').value = state.config.periodoActivo || '2026B';
+        $('evRequiereSalida').value = 'SI';
+        $('evEstado').value = 'ACTIVO';
+        $('evDescripcion').value = '';
+        openModal('modalEvento');
+      }
+
+      function abrirModalEditarEvento(idEvento) {
+        const ev = state.eventos.find(function (x) { return x.idEvento === idEvento; });
+        if (!ev) return;
+        $('modalEventoTitulo').textContent = 'Editar Evento ' + ev.idEvento;
+        $('evId').value = ev.idEvento;
+        $('evNombre').value = ev.nombre;
+        $('evFecha').value = /^\d{4}-\d{2}-\d{2}$/.test(ev.fecha) ? ev.fecha : '';
+        $('evCreditos').value = Number(ev.creditos || 0).toFixed(2);
+        $('evPeriodo').value = ev.periodo || '2026B';
+        $('evRequiereSalida').value = ev.requiereSalida || 'SI';
+        $('evEstado').value = ev.estado || 'ACTIVO';
+        $('evDescripcion').value = ev.descripcion || '';
+        openModal('modalEvento');
+      }
+
+      function abrirDetalleEvento(idEvento) {
+        $('actaLinkBox').classList.add('hidden');
+        $('tbodyAsistEvento').innerHTML = '<tr><td colspan="8" style="text-align:center;padding:18px;color:var(--muted);">Cargando asistentes...</td></tr>';
+        openModal('modalDetalleEvento');
+        setLoading(true);
+
+        window.callApi('adminObtenerDetalleEvento', { pin: state.pin, idEvento: idEvento })
+          .then(function (res) {
+            setLoading(false);
+            if (!res || !res.ok) { showToast((res && res.error) || 'No se pudo cargar asistentes.', 'err'); return; }
+            state.detalleEventoActual = res.evento;
+            state.asistentesEventoActual = res.asistentes || [];
+            $('detEvTitulo').textContent = res.evento.idEvento + ' — ' + res.evento.nombre;
+            $('detEvSub').textContent = 'Fecha: ' + (res.evento.fecha || '-') + ' · Créditos: ' + Number(res.evento.creditos || 0).toFixed(2) + ' · Total registros: ' + state.asistentesEventoActual.length;
+            $('buscarAsistEv').value = '';
+            $('filtroEstadoAsistEv').value = 'TODOS';
+            renderTablaAsistentesEvento();
+          })
+          .catch(function (err) {
+            setLoading(false);
+            showToast('Error: ' + (err && err.message ? err.message : err), 'err');
+          });
+      }
+
+      function renderTablaAsistentesEvento() {
+        const q = $('buscarAsistEv').value.trim().toLowerCase();
+        const est = $('filtroEstadoAsistEv').value;
+        const tbody = $('tbodyAsistEvento');
+        tbody.innerHTML = '';
+
+        const filtrados = state.asistentesEventoActual.filter(function (a) {
+          if (est !== 'TODOS' && a.estadoAsistencia !== est) return false;
+          if (q && (a.codigo + ' ' + a.dni + ' ' + a.apellidosNombres).toLowerCase().indexOf(q) === -1) return false;
+          return true;
+        });
+
+        if (!filtrados.length) {
+          tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;padding:18px;color:var(--muted);">Sin registros para mostrar.</td></tr>';
+          return;
+        }
+
+        filtrados.forEach(function (a) {
+          const comp = a.estadoAsistencia === 'COMPLETADA';
+          const tr = document.createElement('tr');
+          tr.innerHTML =
+            '<td><strong>' + escapeHtml(a.codigo) + '</strong></td>' +
+            '<td class="td-wrap">' + escapeHtml(a.apellidosNombres) + '</td>' +
+            '<td>' + escapeHtml(a.ciclo) + '</td>' +
+            '<td>' + escapeHtml(a.horaIngreso || '-') + '</td>' +
+            '<td>' + escapeHtml(a.horaSalida || '-') + '</td>' +
+            '<td><span class="pill ' + (comp ? 'pill-ok' : 'pill-warn') + '">' + (comp ? 'COMPLETADA' : 'PEND. SALIDA') + '</span></td>' +
+            '<td><strong>' + Number(a.creditosOtorgados || 0).toFixed(2) + '</strong></td>' +
+            '<td>' + (!comp
+              ? '<button type="button" class="btn btn-success btn-sm" data-reg-salida="' + escapeHtml(a.codigo) + '">Marcar Salida</button>'
+              : '<span style="color:var(--muted);font-size:0.78rem;">OK</span>') +
+            '</td>';
+          tbody.appendChild(tr);
+        });
+      }
+
+      function generarActa(idEvento, mostrarEnModal) {
+        setLoading(true);
+        window.callApi('adminGenerarActaEvento', { pin: state.pin, idEvento: idEvento })
+          .then(function (res) {
+            setLoading(false);
+            if (!res || !res.ok) { showToast((res && res.error) || 'Error al generar acta.', 'err'); return; }
+            showToast('Acta "' + res.nombreHoja + '" generada (' + res.totalRegistros + ' registros).', 'ok');
+            if (mostrarEnModal) {
+              $('actaLinkBox').innerHTML =
+                'Acta <strong>' + escapeHtml(res.nombreHoja) + '</strong> lista (' + res.totalRegistros + ' registros). ' +
+                '<a href="' + escapeHtml(res.urlHoja) + '" target="_blank" rel="noopener" style="color:#ffffff;text-decoration:underline;margin-left:8px;">Abrir en Google Sheets</a>';
+              $('actaLinkBox').classList.remove('hidden');
+            } else if (res.urlHoja) {
+              window.open(res.urlHoja, '_blank', 'noopener');
+            }
+          })
+          .catch(function (err) {
+            setLoading(false);
+            showToast('Error: ' + (err && err.message ? err.message : err), 'err');
+          });
+      }
+
+      function abrirDetalleEstudiante(codigo) {
+        $('tbodyDetEst').innerHTML = '<tr><td colspan="5" style="text-align:center;padding:18px;color:var(--muted);">Cargando historial...</td></tr>';
+        openModal('modalDetalleEst');
+        setLoading(true);
+
+        window.callApi('adminObtenerDetalleEstudiante', { pin: state.pin, codigo: codigo })
+          .then(function (res) {
+            setLoading(false);
+            if (!res || !res.ok) { showToast((res && res.error) || 'No se pudo cargar el estudiante.', 'err'); return; }
+            const est = res.estudiante;
+            $('detEstNombre').textContent = est.apellidosNombres;
+            $('detEstSub').textContent = 'Código: ' + est.codigo + ' · DNI: ' + (est.dni || '-') + ' · ' + est.escuelaPrograma + ' (' + est.ciclo + ')';
+            $('detEstTotal').textContent = 'Créditos acumulados totales: ' + Number(res.totalCreditos || 0).toFixed(2) + ' créd.  (Meta semestral: ' + Number(state.config.metaCreditos || 2).toFixed(2) + ')';
+
+            const tbody = $('tbodyDetEst');
+            tbody.innerHTML = '';
+            if (!res.historial || !res.historial.length) {
+              tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;padding:18px;color:var(--muted);">Aún no registra asistencias a eventos.</td></tr>';
+              return;
+            }
+            res.historial.forEach(function (h) {
+              const comp = h.estadoAsistencia === 'COMPLETADA';
+              const tr = document.createElement('tr');
+              tr.innerHTML =
+                '<td class="td-wrap"><strong>' + escapeHtml(h.idEvento) + '</strong> ' + escapeHtml(h.evento) + '</td>' +
+                '<td>' + escapeHtml(h.horaIngreso || '-') + '</td>' +
+                '<td>' + escapeHtml(h.horaSalida || '-') + '</td>' +
+                '<td><span class="pill ' + (comp ? 'pill-ok' : 'pill-warn') + '">' + (comp ? 'COMPLETADA' : 'PEND. SALIDA') + '</span></td>' +
+                '<td><strong>' + Number(h.creditosOtorgados || 0).toFixed(2) + '</strong></td>';
+              tbody.appendChild(tr);
+            });
+          })
+          .catch(function (err) {
+            setLoading(false);
+            showToast('Error: ' + (err && err.message ? err.message : err), 'err');
+          });
+      }
+
+      function exportarEstudiantesCsv() {
+        const filas = [
+          ['Codigo', 'DNI', 'Apellidos_Nombres', 'Escuela_Programa', 'Ciclo', 'Eventos_Completados', 'Eventos_Pendientes_Salida', 'Creditos_Acumulados']
+        ];
+        state.estudiantesFiltrados.forEach(function (e) {
+          filas.push([
+            e.codigo, e.dni, e.apellidosNombres, e.escuelaPrograma, e.ciclo,
+            e.eventosCompletados, e.eventosPendientes, Number(e.creditosAcumulados || 0).toFixed(2)
+          ]);
+        });
+        const csv = '\uFEFF' + filas.map(function (row) {
+          return row.map(function (cell) { return '"' + String(cell || '').replace(/"/g, '""') + '"'; }).join(',');
+        }).join('\r\n');
+
+        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'Resumen_Creditos_FCS_' + (state.config.periodoActivo || '2026B') + '.csv';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      }
+
+      /* ==================== EVENTOS DOM ==================== */
+      $('formLogin').addEventListener('submit', function (e) {
+        e.preventDefault();
+        const pin = $('inputPin').value.trim();
+        if (pin) intentarLogin(pin);
+      });
+
+      $('btnLogout').addEventListener('click', function () { cerrarSesion(''); });
+      $('btnRefreshAll').addEventListener('click', cargarDashboard);
+
+      document.querySelectorAll('.tab-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          const target = btn.getAttribute('data-tab');
+          document.querySelectorAll('.tab-btn').forEach(function (b) { b.classList.toggle('active', b === btn); });
+          $('tabEventos').classList.toggle('hidden', target !== 'eventos');
+          $('tabEstudiantes').classList.toggle('hidden', target !== 'estudiantes');
+          $('tabConfig').classList.toggle('hidden', target !== 'config');
+        });
+      });
+
+      document.querySelectorAll('[data-close-modal]').forEach(function (btn) {
+        btn.addEventListener('click', function () { closeModal(btn.getAttribute('data-close-modal')); });
+      });
+
+      $('btnNuevoEvento').addEventListener('click', abrirModalNuevoEvento);
+      $('filtroEstadoEvento').addEventListener('change', renderEventos);
+      $('buscarEvento').addEventListener('input', renderEventos);
+
+      $('eventsList').addEventListener('click', function (e) {
+        const btn = e.target.closest('button[data-act]');
+        if (!btn) return;
+        const act = btn.getAttribute('data-act');
+        const idEv = btn.getAttribute('data-id');
+
+        if (act === 'ver') abrirDetalleEvento(idEv);
+        if (act === 'editar') abrirModalEditarEvento(idEv);
+        if (act === 'acta') generarActa(idEv, false);
+        if (act === 'estado') {
+          const next = btn.getAttribute('data-next');
+          setLoading(true);
+          window.callApi('adminCambiarEstadoEvento', { pin: state.pin, idEvento: idEv, nuevoEstado: next })
+            .then(function (res) {
+              setLoading(false);
+              if (!res || !res.ok) { showToast((res && res.error) || 'Error.', 'err'); return; }
+              showToast(res.mensaje, 'ok');
+              cargarDashboard();
+            })
+            .catch(function (err) { setLoading(false); showToast('Error: ' + err.message, 'err'); });
+        }
+      });
+
+      $('formEvento').addEventListener('submit', function (e) {
+        e.preventDefault();
+        const idEv = $('evId').value.trim();
+        const datos = {
+          idEvento: idEv,
+          nombre: $('evNombre').value.trim(),
+          fecha: $('evFecha').value,
+          creditos: $('evCreditos').value,
+          periodo: $('evPeriodo').value.trim(),
+          requiereSalida: $('evRequiereSalida').value,
+          estado: $('evEstado').value,
+          descripcion: $('evDescripcion').value.trim()
+        };
+
+        $('btnGuardarEvento').disabled = true;
+        setLoading(true);
+        const action = idEv ? 'adminActualizarEvento' : 'adminCrearEvento';
+
+        window.callApi(action, { pin: state.pin, datos: datos })
+          .then(function (res) {
+            $('btnGuardarEvento').disabled = false;
+            setLoading(false);
+            if (!res || !res.ok) { showToast((res && res.error) || 'No se pudo guardar el evento.', 'err'); return; }
+            closeModal('modalEvento');
+            showToast(res.mensaje, 'ok');
+            cargarDashboard();
+          })
+          .catch(function (err) {
+            $('btnGuardarEvento').disabled = false;
+            setLoading(false);
+            showToast('Error: ' + (err && err.message ? err.message : err), 'err');
+          });
+      });
+
+      $('buscarAsistEv').addEventListener('input', renderTablaAsistentesEvento);
+      $('filtroEstadoAsistEv').addEventListener('change', renderTablaAsistentesEvento);
+
+      $('btnGenerarActaDesdeModal').addEventListener('click', function () {
+        if (state.detalleEventoActual) generarActa(state.detalleEventoActual.idEvento, true);
+      });
+
+      $('tbodyAsistEvento').addEventListener('click', function (e) {
+        const btn = e.target.closest('button[data-reg-salida]');
+        if (!btn || !state.detalleEventoActual) return;
+        const codigo = btn.getAttribute('data-reg-salida');
+        btn.disabled = true;
+        setLoading(true);
+        window.callApi('adminRegularizarSalida', {
+          pin: state.pin,
+          idEvento: state.detalleEventoActual.idEvento,
+          codigo: codigo
+        })
+          .then(function (res) {
+            setLoading(false);
+            if (!res || !res.ok) { btn.disabled = false; showToast((res && res.error) || 'No se pudo regularizar.', 'err'); return; }
+            showToast(res.mensaje, 'ok');
+            abrirDetalleEvento(state.detalleEventoActual.idEvento);
+            cargarDashboard();
+          })
+          .catch(function (err) { setLoading(false); btn.disabled = false; showToast('Error: ' + err.message, 'err'); });
+      });
+
+      $('buscarEstudiante').addEventListener('input', renderEstudiantes);
+      $('filtroCiclo').addEventListener('change', renderEstudiantes);
+      $('filtroCreditos').addEventListener('change', renderEstudiantes);
+      $('btnExportarCsv').addEventListener('click', exportarEstudiantesCsv);
+
+      $('tbodyEstudiantes').addEventListener('click', function (e) {
+        const btn = e.target.closest('button[data-ver-est]');
+        if (btn) { abrirDetalleEstudiante(btn.getAttribute('data-ver-est')); return; }
+        const tr = e.target.closest('tr');
+        if (tr) {
+          const b = tr.querySelector('button[data-ver-est]');
+          if (b) abrirDetalleEstudiante(b.getAttribute('data-ver-est'));
+        }
+      });
+
+      document.querySelectorAll('button[data-copy]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          const input = $(btn.getAttribute('data-copy'));
+          if (!input || !input.value) return;
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(input.value).then(function () {
+              showToast('Enlace copiado al portapapeles.', 'ok');
+            }).catch(function () {
+              input.select(); document.execCommand('copy'); showToast('Enlace copiado.', 'ok');
+            });
+          } else {
+            input.select(); document.execCommand('copy'); showToast('Enlace copiado.', 'ok');
+          }
+        });
+      });
+
+      $('formConfig').addEventListener('submit', function (e) {
+        e.preventDefault();
+        const nuevoPin = $('cfgNuevoPin').value.trim();
+        const nuevaConfig = {
+          validarPadron: $('cfgValidarPadron').value,
+          permitirDuplicados: $('cfgDuplicados').value,
+          periodoActivo: $('cfgPeriodo').value.trim(),
+          metaCreditos: $('cfgMeta').value,
+          nuevoPin: nuevoPin
+        };
+        $('btnGuardarConfig').disabled = true;
+        setLoading(true);
+        window.callApi('adminGuardarConfiguracion', { pin: state.pin, nuevaConfig: nuevaConfig })
+          .then(function (res) {
+            $('btnGuardarConfig').disabled = false;
+            setLoading(false);
+            if (!res || !res.ok) { showToast((res && res.error) || 'Error al guardar.', 'err'); return; }
+            if (res.pinActualizado && nuevoPin) {
+              state.pin = nuevoPin;
+              try { sessionStorage.setItem(SESSION_PIN_KEY, nuevoPin); } catch (ex) {}
+            }
+            showToast(res.mensaje, 'ok');
+            cargarDashboard();
+          })
+          .catch(function (err) { $('btnGuardarConfig').disabled = false; setLoading(false); showToast('Error: ' + err.message, 'err'); });
+      });
+
+      $('btnSincronizarResumen').addEventListener('click', function () {
+        setLoading(true);
+        window.callApi('adminSincronizarResumen', { pin: state.pin })
+          .then(function (res) {
+            setLoading(false);
+            if (!res || !res.ok) { showToast((res && res.error) || 'Error.', 'err'); return; }
+            showToast(res.mensaje, 'ok');
+          })
+          .catch(function (err) { setLoading(false); showToast('Error: ' + err.message, 'err'); });
+      });
+
+      try {
+        const savedPin = sessionStorage.getItem(SESSION_PIN_KEY);
+        if (savedPin) {
+          $('inputPin').value = savedPin;
+          intentarLogin(savedPin);
+        }
+      } catch (e) {}
+    })();
+  </script>
+</body>
+</html>
