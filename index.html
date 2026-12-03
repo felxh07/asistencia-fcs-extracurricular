@@ -417,12 +417,12 @@
 
     .camera-viewport-wrap {
       position: relative;
-      min-height: 240px;
+      min-height: 200px;
       background: #000000;
     }
 
-    #reader { width: 100%; min-height: 240px; background: #000000; }
-    #reader video { object-fit: cover !important; border-radius: 0 !important; }
+    #reader { width: 100%; min-height: 200px; background: #000000; }
+    #reader video { width: 100% !important; max-height: 275px !important; object-fit: cover !important; border-radius: 0 !important; }
 
     .camera-paused {
       position: absolute;
@@ -1617,6 +1617,17 @@
         el.hdrCompletadas.textContent = String(stats.completadas || 0);
       }
 
+      function getActiveVideoTrack() {
+        try {
+          const video = el.reader ? el.reader.querySelector('video') : null;
+          if (video && video.srcObject && typeof video.srcObject.getVideoTracks === 'function') {
+            const tracks = video.srcObject.getVideoTracks();
+            if (tracks && tracks.length) return tracks[0];
+          }
+        } catch (e) {}
+        return null;
+      }
+
       function iniciarCamara(forcedCameraId) {
         showCameraError('');
         setScannerStatus('Iniciando cámara HD...', 'busy');
@@ -1631,10 +1642,6 @@
           showCameraError('No se pudo cargar la librería de escaneo. Verifique conexión o use el ingreso manual.');
           return;
         }
-
-        const readerWidth = Math.min(window.innerWidth - 36, 500);
-        const qrboxWidth = Math.min(320, Math.max(220, Math.floor(readerWidth * 0.88)));
-        const qrboxHeight = 135;
 
         const formats = [];
         if (typeof Html5QrcodeSupportedFormats !== 'undefined') {
@@ -1665,25 +1672,39 @@
           try { return localStorage.getItem(STORAGE_KEY_CAMERA_ID) || ''; } catch (e) { return ''; }
         })();
 
-        // Solicitar Full HD 1080p + enfoque continuo para leer códigos pequeños (DNI/carnet)
-        const baseHdConstraints = {
-          width: { ideal: 1920, min: 1280 },
-          height: { ideal: 1080, min: 720 },
-          focusMode: { ideal: 'continuous' }
+        // Recuadro dinámico adaptado al tamaño real del visor (16:9 compacto y nítido)
+        const dynamicQrBox = function (viewfinderWidth, viewfinderHeight) {
+          const w = Math.max(200, Math.min(340, Math.floor(viewfinderWidth * 0.88)));
+          const h = Math.max(95, Math.min(150, Math.floor(viewfinderHeight * 0.62)));
+          return { width: w, height: h };
         };
+
+        // Nivel 1: Full HD 1080p 16:9 | Nivel 2: HD 720p simple (sin aspectRatio) | Nivel 3: Fallback
+        const videoConstraintsHd = savedCamId
+          ? { deviceId: { exact: savedCamId }, width: { ideal: 1920 }, height: { ideal: 1080 }, aspectRatio: { ideal: 1.777 } }
+          : { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 }, aspectRatio: { ideal: 1.777 } };
+
+        const videoConstraints720 = savedCamId
+          ? { deviceId: { exact: savedCamId }, width: { ideal: 1280 }, height: { ideal: 720 } }
+          : { facingMode: 'environment', width: { ideal: 1280 }, height: { ideal: 720 } };
 
         const scanConfigHd = {
           fps: 20,
-          qrbox: { width: qrboxWidth, height: qrboxHeight },
+          qrbox: dynamicQrBox,
           experimentalFeatures: { useBarCodeDetectorIfSupported: true },
-          videoConstraints: savedCamId
-            ? Object.assign({ deviceId: { exact: savedCamId } }, baseHdConstraints)
-            : Object.assign({ facingMode: { ideal: 'environment' } }, baseHdConstraints)
+          videoConstraints: videoConstraintsHd
+        };
+
+        const scanConfig720 = {
+          fps: 20,
+          qrbox: dynamicQrBox,
+          experimentalFeatures: { useBarCodeDetectorIfSupported: true },
+          videoConstraints: videoConstraints720
         };
 
         const scanConfigFallback = {
           fps: 20,
-          qrbox: { width: qrboxWidth, height: qrboxHeight },
+          qrbox: dynamicQrBox,
           experimentalFeatures: { useBarCodeDetectorIfSupported: true }
         };
 
@@ -1692,7 +1713,20 @@
           state.cameraPaused = false;
           el.cameraPausedBox.classList.add('hidden');
           actualizarBotonCamara();
-          setScannerStatus('Listo — Escaneo HD instantáneo', 'ok');
+
+          // Leer resolución real obtenida del track
+          let resLabel = 'HD';
+          try {
+            const tr = getActiveVideoTrack();
+            if (tr && typeof tr.getSettings === 'function') {
+              const st = tr.getSettings();
+              if (st && st.width && st.height) {
+                resLabel = st.width + '×' + st.height;
+              }
+            }
+          } catch (e) {}
+
+          setScannerStatus('Listo (' + resLabel + ')', 'ok');
           aplicarEnfoqueContinuo();
           verificarSoporteLinterna();
           inicializarZoom();
@@ -1714,31 +1748,35 @@
           .start(targetPrimary, scanConfigHd, onScanSuccess, function () {})
           .then(onStartOk)
           .catch(function () {
-            // Reintentar sin videoConstraints estrictas (o si el deviceId guardado ya cambió)
             state.html5QrCode
-              .start({ facingMode: 'environment' }, scanConfigFallback, onScanSuccess, function () {})
-              .then(function () {
-                if (savedCamId) {
-                  state.selectedCameraId = '';
-                  try { localStorage.removeItem(STORAGE_KEY_CAMERA_ID); } catch (e) {}
-                }
-                onStartOk();
-              })
+              .start(targetPrimary, scanConfig720, onScanSuccess, function () {})
+              .then(onStartOk)
               .catch(function () {
-                Html5Qrcode.getCameras()
-                  .then(function (cameras) {
-                    if (!cameras || !cameras.length) {
-                      onStartFail('No se detectaron cámaras.');
-                      return;
+                state.html5QrCode
+                  .start({ facingMode: 'environment' }, scanConfigFallback, onScanSuccess, function () {})
+                  .then(function () {
+                    if (savedCamId) {
+                      state.selectedCameraId = '';
+                      try { localStorage.removeItem(STORAGE_KEY_CAMERA_ID); } catch (e) {}
                     }
-                    const backCam = elegirMejorLenteTrasero(cameras) || cameras[cameras.length - 1];
-                    state.selectedCameraId = backCam.id;
-                    state.html5QrCode
-                      .start(backCam.id, scanConfigFallback, onScanSuccess, function () {})
-                      .then(onStartOk)
-                      .catch(onStartFail);
+                    onStartOk();
                   })
-                  .catch(onStartFail);
+                  .catch(function () {
+                    Html5Qrcode.getCameras()
+                      .then(function (cameras) {
+                        if (!cameras || !cameras.length) {
+                          onStartFail('No se detectaron cámaras.');
+                          return;
+                        }
+                        const backCam = elegirMejorLenteTrasero(cameras) || cameras[cameras.length - 1];
+                        state.selectedCameraId = backCam.id;
+                        state.html5QrCode
+                          .start(backCam.id, scanConfigFallback, onScanSuccess, function () {})
+                          .then(onStartOk)
+                          .catch(onStartFail);
+                      })
+                      .catch(onStartFail);
+                  });
               });
           });
       }
@@ -1749,7 +1787,6 @@
           return /back|rear|traser|environment/i.test(lbl) && !/front|user|selfie|frontal/i.test(lbl);
         });
         const pool = rear.length ? rear : cameras;
-        // En Android (Samsung/Xiaomi/Motorola), "camera2 0" suele ser la cámara principal con autoenfoque
         const mainCam = pool.find(function (c) {
           const lbl = String(c.label || '');
           return (/camera2\s*0\b|main|principal/i.test(lbl) || (/wide/i.test(lbl) && !/ultra/i.test(lbl)));
@@ -1768,11 +1805,11 @@
             });
             state.rearCameras = rear.length ? rear : cameras;
 
-            // Identificar cuál lente está activo actualmente
             let activeId = state.selectedCameraId;
             try {
-              if (!activeId && state.html5QrCode && typeof state.html5QrCode.getRunningTrackSettings === 'function') {
-                const settings = state.html5QrCode.getRunningTrackSettings();
+              const tr = getActiveVideoTrack();
+              if (tr && typeof tr.getSettings === 'function') {
+                const settings = tr.getSettings();
                 if (settings && settings.deviceId) activeId = settings.deviceId;
               }
             } catch (e) {}
@@ -1810,30 +1847,33 @@
 
       function aplicarEnfoqueContinuo() {
         try {
-          if (!state.html5QrCode || !state.cameraRunning) return;
-          if (typeof state.html5QrCode.getRunningTrackCapabilities !== 'function') return;
-          const caps = state.html5QrCode.getRunningTrackCapabilities();
+          const tr = getActiveVideoTrack();
+          if (!tr || typeof tr.getCapabilities !== 'function' || typeof tr.applyConstraints !== 'function') return;
+          const caps = tr.getCapabilities();
           if (caps && Array.isArray(caps.focusMode) && caps.focusMode.indexOf('continuous') !== -1) {
-            state.html5QrCode.applyVideoConstraints({ advanced: [{ focusMode: 'continuous' }] }).catch(function () {});
+            tr.applyConstraints({ advanced: [{ focusMode: 'continuous' }] }).catch(function () {});
           }
         } catch (e) {}
       }
 
       function reenfocarManual() {
         try {
-          if (!state.html5QrCode || !state.cameraRunning || state.cameraPaused) return;
-          if (typeof state.html5QrCode.getRunningTrackCapabilities !== 'function') return;
-          const caps = state.html5QrCode.getRunningTrackCapabilities();
+          if (!state.cameraRunning || state.cameraPaused) return;
+          const tr = getActiveVideoTrack();
+          if (!tr || typeof tr.getCapabilities !== 'function' || typeof tr.applyConstraints !== 'function') return;
+          const caps = tr.getCapabilities();
           if (!caps || !Array.isArray(caps.focusMode)) return;
 
           if (caps.focusMode.indexOf('single-shot') !== -1) {
             setScannerStatus('Enfocando...', 'busy');
-            state.html5QrCode.applyVideoConstraints({ advanced: [{ focusMode: 'single-shot' }] })
+            tr.applyConstraints({ advanced: [{ focusMode: 'single-shot' }] })
               .then(function () {
                 setTimeout(function () {
                   aplicarEnfoqueContinuo();
                   if (state.cameraRunning && !state.cameraPaused) {
-                    setScannerStatus('Listo — Escaneo HD instantáneo', 'ok');
+                    const st = tr.getSettings ? tr.getSettings() : null;
+                    const resLabel = (st && st.width && st.height) ? (st.width + '×' + st.height) : 'HD';
+                    setScannerStatus('Listo (' + resLabel + ')', 'ok');
                   }
                 }, 450);
               })
@@ -1846,43 +1886,24 @@
 
       function inicializarZoom() {
         try {
-          if (!state.html5QrCode || !state.cameraRunning) return;
-          let zMin = 1, zMax = 1, zStep = 0.1;
-
-          if (typeof state.html5QrCode.getRunningTrackCameraCapabilities === 'function') {
-            const caps = state.html5QrCode.getRunningTrackCameraCapabilities();
-            if (caps && caps.zoomFeature && caps.zoomFeature().isSupported()) {
-              const zf = caps.zoomFeature();
-              zMin = Number(zf.min()) || 1;
-              zMax = Number(zf.max()) || 1;
-              zStep = Number(zf.step()) || 0.1;
-            }
-          }
-          if (zMax <= zMin && typeof state.html5QrCode.getRunningTrackCapabilities === 'function') {
-            const rawCaps = state.html5QrCode.getRunningTrackCapabilities();
-            if (rawCaps && rawCaps.zoom && rawCaps.zoom.max > rawCaps.zoom.min) {
-              zMin = Number(rawCaps.zoom.min) || 1;
-              zMax = Number(rawCaps.zoom.max) || 1;
-              zStep = Number(rawCaps.zoom.step) || 0.1;
-            }
-          }
-
-          if (zMax <= zMin) {
+          const tr = getActiveVideoTrack();
+          if (!tr || typeof tr.getCapabilities !== 'function') return;
+          const caps = tr.getCapabilities();
+          if (!caps || !caps.zoom || caps.zoom.max <= caps.zoom.min) {
             el.zoomBar.classList.add('hidden');
             state.zoomSupported = false;
             return;
           }
 
           state.zoomSupported = true;
-          state.zoomMin = zMin;
-          state.zoomMax = Math.min(zMax, 5); // Tope útil 5x
-          state.zoomStep = zStep > 0 ? zStep : 0.1;
+          state.zoomMin = Number(caps.zoom.min) || 1;
+          state.zoomMax = Math.min(Number(caps.zoom.max) || 1, 5);
+          state.zoomStep = Number(caps.zoom.step) > 0 ? Number(caps.zoom.step) : 0.1;
 
           el.zoomSlider.min = String(state.zoomMin);
           el.zoomSlider.max = String(state.zoomMax);
           el.zoomSlider.step = String(state.zoomStep);
 
-          // Botones rápidos (1x, 1.5x, 2x, 3x)
           const presets = [1, 1.5, 2, 3].filter(function (v) { return v >= state.zoomMin && v <= state.zoomMax; });
           el.zoomPresets.innerHTML = '';
           presets.forEach(function (val) {
@@ -1894,7 +1915,6 @@
             el.zoomPresets.appendChild(btn);
           });
 
-          // Recuperar último zoom usado por el operador (o iniciar en 1.0x)
           let initialZoom = state.zoomMin;
           try {
             const savedZ = parseFloat(localStorage.getItem(STORAGE_KEY_CAMERA_ZOOM));
@@ -1909,7 +1929,10 @@
       }
 
       function aplicarZoom(valor, guardar) {
-        if (!state.html5QrCode || !state.cameraRunning || !state.zoomSupported) return;
+        if (!state.cameraRunning || !state.zoomSupported) return;
+        const tr = getActiveVideoTrack();
+        if (!tr || typeof tr.applyConstraints !== 'function') return;
+
         const z = Math.min(state.zoomMax, Math.max(state.zoomMin, Number(valor) || 1));
         state.currentZoom = z;
         el.zoomSlider.value = String(z);
@@ -1924,39 +1947,18 @@
           try { localStorage.setItem(STORAGE_KEY_CAMERA_ZOOM, String(z)); } catch (e) {}
         }
 
-        try {
-          if (typeof state.html5QrCode.getRunningTrackCameraCapabilities === 'function') {
-            const caps = state.html5QrCode.getRunningTrackCameraCapabilities();
-            if (caps && caps.zoomFeature && caps.zoomFeature().isSupported()) {
-              caps.zoomFeature().apply(z).catch(function () {});
-              return;
-            }
-          }
-          if (typeof state.html5QrCode.applyVideoConstraints === 'function') {
-            state.html5QrCode.applyVideoConstraints({ advanced: [{ zoom: z }] }).catch(function () {});
-          }
-        } catch (e) {}
+        tr.applyConstraints({ advanced: [{ zoom: z }] }).catch(function () {});
       }
 
       function verificarSoporteLinterna() {
         try {
-          if (!state.html5QrCode || !state.cameraRunning) return;
-          if (typeof state.html5QrCode.getRunningTrackCameraCapabilities === 'function') {
-            const caps = state.html5QrCode.getRunningTrackCameraCapabilities();
-            if (caps && caps.torchFeature && caps.torchFeature().isSupported()) {
-              state.torchSupported = true;
-              el.btnTorch.classList.remove('hidden');
-              actualizarBotonLinterna();
-              return;
-            }
-          }
-          if (typeof state.html5QrCode.getRunningTrackCapabilities === 'function') {
-            const rawCaps = state.html5QrCode.getRunningTrackCapabilities();
-            if (rawCaps && rawCaps.torch) {
-              state.torchSupported = true;
-              el.btnTorch.classList.remove('hidden');
-              actualizarBotonLinterna();
-            }
+          const tr = getActiveVideoTrack();
+          if (!tr || typeof tr.getCapabilities !== 'function') return;
+          const caps = tr.getCapabilities();
+          if (caps && caps.torch) {
+            state.torchSupported = true;
+            el.btnTorch.classList.remove('hidden');
+            actualizarBotonLinterna();
           }
         } catch (e) {}
       }
@@ -1967,26 +1969,16 @@
       }
 
       function toggleLinterna() {
-        if (!state.html5QrCode || !state.cameraRunning || !state.torchSupported) return;
+        if (!state.cameraRunning || !state.torchSupported) return;
+        const tr = getActiveVideoTrack();
+        if (!tr || typeof tr.applyConstraints !== 'function') return;
         const nuevoEstado = !state.torchOn;
-        try {
-          if (typeof state.html5QrCode.getRunningTrackCameraCapabilities === 'function') {
-            const caps = state.html5QrCode.getRunningTrackCameraCapabilities();
-            if (caps && caps.torchFeature && caps.torchFeature().isSupported()) {
-              caps.torchFeature().apply(nuevoEstado).then(function () {
-                state.torchOn = nuevoEstado;
-                actualizarBotonLinterna();
-              }).catch(function () {});
-              return;
-            }
-          }
-          if (typeof state.html5QrCode.applyVideoConstraints === 'function') {
-            state.html5QrCode.applyVideoConstraints({ advanced: [{ torch: nuevoEstado }] }).then(function () {
-              state.torchOn = nuevoEstado;
-              actualizarBotonLinterna();
-            }).catch(function () {});
-          }
-        } catch (e) {}
+        tr.applyConstraints({ advanced: [{ torch: nuevoEstado }] })
+          .then(function () {
+            state.torchOn = nuevoEstado;
+            actualizarBotonLinterna();
+          })
+          .catch(function () {});
       }
 
       function detenerStreamCamara(callback) {
