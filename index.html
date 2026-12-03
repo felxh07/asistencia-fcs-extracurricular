@@ -5,7 +5,6 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Escáner de Asistencia FCS</title>
   <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
-  <script src="./config.js"></script>
   <style>
     :root {
       --bg-dark: #0b1120;
@@ -71,8 +70,18 @@
       box-shadow: 0 10px 25px rgba(37, 99, 235, 0.35);
     }
 
-    .brand-header h1 { margin: 0; font-size: 1.4rem; font-weight: 800; letter-spacing: -0.02em; }
-    .brand-header p { margin: 5px 0 0; color: var(--text-secondary); font-size: 0.9rem; }
+    .brand-header h1 {
+      margin: 0;
+      font-size: 1.4rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .brand-header p {
+      margin: 5px 0 0;
+      color: var(--text-secondary);
+      font-size: 0.9rem;
+    }
 
     .card {
       background: var(--bg-card);
@@ -136,7 +145,12 @@
 
     .event-meta-box strong { color: #38bdf8; }
 
-    .mode-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    /* Selector de Turno (INGRESO / SALIDA) */
+    .mode-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
 
     .mode-btn {
       display: flex;
@@ -153,8 +167,17 @@
       transition: all 0.16s ease;
     }
 
-    .mode-btn .mode-title { font-size: 0.96rem; font-weight: 800; letter-spacing: 0.04em; }
-    .mode-btn .mode-sub { font-size: 0.72rem; opacity: 0.9; text-align: center; }
+    .mode-btn .mode-title {
+      font-size: 0.96rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+    }
+
+    .mode-btn .mode-sub {
+      font-size: 0.72rem;
+      opacity: 0.9;
+      text-align: center;
+    }
 
     .mode-btn.selected-ingreso {
       background: var(--mode-ingreso-bg);
@@ -170,10 +193,23 @@
       box-shadow: 0 0 0 3px rgba(167, 139, 250, 0.2);
     }
 
-    .mode-btn:disabled { opacity: 0.4; cursor: not-allowed; }
-    .mode-note { margin-top: 8px; font-size: 0.78rem; color: #93c5fd; }
+    .mode-btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
 
-    .rules-bar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+    .mode-note {
+      margin-top: 8px;
+      font-size: 0.78rem;
+      color: #93c5fd;
+    }
+
+    .rules-bar {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+    }
 
     .rule-pill {
       flex: 1;
@@ -238,20 +274,6 @@
       margin-bottom: 14px;
     }
 
-    .queue-banner {
-      background: rgba(245, 158, 11, 0.16);
-      border: 1px solid rgba(245, 158, 11, 0.45);
-      color: #fde68a;
-      border-radius: var(--radius-md);
-      padding: 10px 12px;
-      font-size: 0.82rem;
-      margin-bottom: 14px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-    }
-
     /* ======================== PANTALLA DE ESCÁNER ======================== */
     .screen-scanner {
       min-height: 100vh;
@@ -287,7 +309,7 @@
     }
 
     .live-operator {
-      font-size: 0.74rem;
+      font-size: 0.75rem;
       color: var(--text-secondary);
       white-space: nowrap;
       overflow: hidden;
@@ -295,7 +317,12 @@
       margin-top: 2px;
     }
 
-    .live-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+    .live-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
 
     .counter-badge {
       background: rgba(16, 185, 129, 0.14);
@@ -310,7 +337,11 @@
       cursor: pointer;
     }
 
-    .counter-col { display: flex; flex-direction: column; align-items: center; }
+    .counter-col {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
 
     .counter-value {
       font-size: 1.1rem;
@@ -319,7 +350,12 @@
       font-variant-numeric: tabular-nums;
     }
 
-    .counter-label { font-size: 0.6rem; text-transform: uppercase; letter-spacing: 0.04em; font-weight: 700; }
+    .counter-label {
+      font-size: 0.6rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      font-weight: 700;
+    }
 
     .btn-exit {
       min-height: 38px;
@@ -331,6 +367,7 @@
       border: 1px solid var(--border-subtle);
     }
 
+    /* Banda indicadora de Turno Activo */
     .mode-banner {
       display: flex;
       align-items: center;
@@ -338,12 +375,19 @@
       gap: 10px;
       padding: 10px 14px;
       font-weight: 800;
-      font-size: 0.85rem;
+      font-size: 0.86rem;
       letter-spacing: 0.03em;
     }
 
-    .mode-banner.banner-ingreso { background: linear-gradient(90deg, #0369a1, #0284c7); color: #ffffff; }
-    .mode-banner.banner-salida { background: linear-gradient(90deg, #6d28d9, #7c3aed); color: #ffffff; }
+    .mode-banner.banner-ingreso {
+      background: linear-gradient(90deg, #0369a1, #0284c7);
+      color: #ffffff;
+    }
+
+    .mode-banner.banner-salida {
+      background: linear-gradient(90deg, #6d28d9, #7c3aed);
+      color: #ffffff;
+    }
 
     .btn-switch-mode {
       min-height: 32px;
@@ -355,48 +399,6 @@
       background: rgba(0, 0, 0, 0.22);
       color: #ffffff;
       cursor: pointer;
-    }
-
-    /* Barra de sincronización en segundo plano */
-    .sync-strip {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      padding: 7px 14px;
-      background: rgba(15, 23, 42, 0.88);
-      border-bottom: 1px solid var(--border-subtle);
-      font-size: 0.76rem;
-      font-weight: 700;
-    }
-
-    .sync-badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      color: #6ee7b7;
-      cursor: pointer;
-    }
-
-    .sync-badge.sync-busy { color: #fcd34d; }
-    .sync-badge.sync-err { color: #fca5a5; }
-
-    .sync-dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      background: currentColor;
-    }
-
-    .gun-tag {
-      font-size: 0.7rem;
-      padding: 2px 8px;
-      border-radius: 999px;
-      background: rgba(56, 189, 248, 0.16);
-      border: 1px solid rgba(56, 189, 248, 0.4);
-      color: #7dd3fc;
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
     }
 
     .scanner-body {
@@ -415,8 +417,16 @@
       position: relative;
     }
 
-    #reader { width: 100%; min-height: 240px; background: #000000; }
-    #reader video { object-fit: cover !important; border-radius: 0 !important; }
+    #reader {
+      width: 100%;
+      min-height: 240px;
+      background: #000000;
+    }
+
+    #reader video {
+      object-fit: cover !important;
+      border-radius: 0 !important;
+    }
 
     .camera-status-bar {
       display: flex;
@@ -428,7 +438,14 @@
       border-top: 1px solid var(--border-subtle);
     }
 
-    .status-pill { display: inline-flex; align-items: center; gap: 8px; font-size: 0.84rem; font-weight: 600; color: #e2e8f0; }
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: #e2e8f0;
+    }
 
     .status-dot {
       width: 10px;
@@ -438,8 +455,15 @@
       box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.25);
     }
 
-    .status-dot.busy { background: var(--status-warn-bright); box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.25); }
-    .status-dot.error { background: var(--status-err-bright); box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.25); }
+    .status-dot.busy {
+      background: var(--status-warn-bright);
+      box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.25);
+    }
+
+    .status-dot.error {
+      background: var(--status-err-bright);
+      box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.25);
+    }
 
     .btn-torch {
       min-height: 36px;
@@ -452,10 +476,20 @@
       border: 1px solid var(--border-subtle);
     }
 
-    .btn-torch.active { background: #f59e0b; color: #0f172a; border-color: #fbbf24; }
+    .btn-torch.active {
+      background: #f59e0b;
+      color: #0f172a;
+      border-color: #fbbf24;
+    }
 
-    .camera-hint { text-align: center; font-size: 0.78rem; color: var(--text-secondary); margin: -4px 0 0; }
+    .camera-hint {
+      text-align: center;
+      font-size: 0.78rem;
+      color: var(--text-secondary);
+      margin: -4px 0 0;
+    }
 
+    /* Ingreso manual */
     .manual-card, .recent-card {
       background: var(--bg-card);
       border: 1px solid var(--border-subtle);
@@ -473,10 +507,32 @@
     }
 
     .manual-row { display: flex; gap: 8px; }
-    .manual-row .form-control { flex: 1; min-height: 46px; text-transform: uppercase; font-weight: 600; letter-spacing: 0.03em; }
-    .manual-row .btn-register { min-height: 46px; padding: 0 16px; background: var(--accent-blue); color: #ffffff; flex-shrink: 0; }
 
-    .recent-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+    .manual-row .form-control {
+      flex: 1;
+      min-height: 46px;
+      text-transform: uppercase;
+      font-weight: 600;
+      letter-spacing: 0.03em;
+    }
+
+    .manual-row .btn-register {
+      min-height: 46px;
+      padding: 0 16px;
+      background: var(--accent-blue);
+      color: #ffffff;
+      flex-shrink: 0;
+    }
+
+    /* Historial reciente */
+    .recent-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
 
     .recent-item {
       display: flex;
@@ -494,10 +550,32 @@
     .recent-item.err { border-left-color: var(--status-err-bright); }
 
     .recent-info { flex: 1; min-width: 0; }
-    .recent-name { font-weight: 700; color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    .recent-name {
+      font-weight: 700;
+      color: var(--text-primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
     .recent-sub { font-size: 0.74rem; color: var(--text-secondary); }
-    .recent-time { font-size: 0.74rem; font-weight: 700; color: #cbd5e1; font-variant-numeric: tabular-nums; flex-shrink: 0; }
-    .empty-recent { font-size: 0.83rem; color: var(--text-secondary); text-align: center; padding: 6px 0; margin: 0; }
+
+    .recent-time {
+      font-size: 0.74rem;
+      font-weight: 700;
+      color: #cbd5e1;
+      font-variant-numeric: tabular-nums;
+      flex-shrink: 0;
+    }
+
+    .empty-recent {
+      font-size: 0.83rem;
+      color: var(--text-secondary);
+      text-align: center;
+      padding: 6px 0;
+      margin: 0;
+    }
 
     /* ======================== OVERLAY PROCESANDO ======================== */
     .processing-toast {
@@ -539,28 +617,43 @@
       text-align: center;
       cursor: pointer;
       user-select: none;
-      animation: popIn 0.12s ease-out;
+      animation: popIn 0.16s ease-out;
     }
 
     @keyframes popIn {
-      from { opacity: 0; transform: scale(0.97); }
+      from { opacity: 0; transform: scale(0.96); }
       to { opacity: 1; transform: scale(1); }
     }
 
-    .result-overlay.theme-ok { background: linear-gradient(165deg, #047857 0%, #059669 55%, #065f46 100%); color: #ffffff; }
-    .result-overlay.theme-complete { background: linear-gradient(165deg, #0f766e 0%, #059669 50%, #15803d 100%); color: #ffffff; }
-    .result-overlay.theme-warn { background: linear-gradient(165deg, #b45309 0%, #d97706 55%, #92400e 100%); color: #ffffff; }
-    .result-overlay.theme-err { background: linear-gradient(165deg, #b91c1c 0%, #dc2626 55%, #991b1b 100%); color: #ffffff; }
+    .result-overlay.theme-ok {
+      background: linear-gradient(165deg, #047857 0%, #059669 55%, #065f46 100%);
+      color: #ffffff;
+    }
+
+    .result-overlay.theme-complete {
+      background: linear-gradient(165deg, #0f766e 0%, #059669 50%, #15803d 100%);
+      color: #ffffff;
+    }
+
+    .result-overlay.theme-warn {
+      background: linear-gradient(165deg, #b45309 0%, #d97706 55%, #92400e 100%);
+      color: #ffffff;
+    }
+
+    .result-overlay.theme-err {
+      background: linear-gradient(165deg, #b91c1c 0%, #dc2626 55%, #991b1b 100%);
+      color: #ffffff;
+    }
 
     .result-icon {
-      width: 84px;
-      height: 84px;
+      width: 88px;
+      height: 88px;
       border-radius: 50%;
       background: rgba(255, 255, 255, 0.18);
       display: flex;
       align-items: center;
       justify-content: center;
-      margin-bottom: 12px;
+      margin-bottom: 14px;
       border: 3px solid rgba(255, 255, 255, 0.55);
     }
 
@@ -573,11 +666,24 @@
       font-weight: 800;
       letter-spacing: 0.08em;
       text-transform: uppercase;
-      margin-bottom: 8px;
+      margin-bottom: 10px;
     }
 
-    .result-name { font-size: 1.55rem; font-weight: 900; line-height: 1.2; margin: 0 0 6px; max-width: 440px; word-break: break-word; }
-    .result-school { font-size: 1rem; font-weight: 600; opacity: 0.95; margin: 0 0 12px; }
+    .result-name {
+      font-size: 1.55rem;
+      font-weight: 900;
+      line-height: 1.2;
+      margin: 0 0 6px;
+      max-width: 440px;
+      word-break: break-word;
+    }
+
+    .result-school {
+      font-size: 1rem;
+      font-weight: 600;
+      opacity: 0.95;
+      margin: 0 0 12px;
+    }
 
     .result-credits-pill {
       display: inline-block;
@@ -592,14 +698,14 @@
     }
 
     .result-message {
-      font-size: 1.02rem;
+      font-size: 1.05rem;
       font-weight: 700;
       background: rgba(0, 0, 0, 0.22);
-      padding: 10px 16px;
+      padding: 11px 16px;
       border-radius: var(--radius-md);
       max-width: 420px;
       width: 100%;
-      margin-bottom: 12px;
+      margin-bottom: 14px;
     }
 
     .result-meta {
@@ -610,7 +716,7 @@
       font-size: 0.9rem;
       font-weight: 700;
       opacity: 0.92;
-      margin-bottom: 18px;
+      margin-bottom: 20px;
     }
 
     .progress-track {
@@ -623,7 +729,14 @@
       margin-bottom: 8px;
     }
 
-    .progress-fill { height: 100%; width: 100%; background: #ffffff; transform-origin: left center; }
+    .progress-fill {
+      height: 100%;
+      width: 100%;
+      background: #ffffff;
+      transform-origin: left center;
+    }
+
+    .progress-fill.running { animation: countdown 2.4s linear forwards; }
 
     @keyframes countdown {
       from { transform: scaleX(1); }
@@ -645,15 +758,11 @@
         </svg>
       </div>
       <h1>Escáner de Asistencia FCS</h1>
-      <p>Modo Pistola Instantáneo — Semestre 2026B</p>
+      <p>Control de Ingreso y Salida — Semestre 2026B</p>
     </div>
 
     <section class="card">
       <div id="setupError" class="alert-inline hidden"></div>
-      <div id="setupQueueBanner" class="queue-banner hidden">
-        <span id="setupQueueText">Hay registros pendientes de subir</span>
-        <button id="btnSyncSetup" type="button" class="btn-exit" style="min-height:30px;">Subir ahora</button>
-      </div>
 
       <div class="form-group">
         <label class="form-label" for="selectEvento">Evento activo</label>
@@ -710,7 +819,7 @@
           <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
           <circle cx="12" cy="13" r="4"/>
         </svg>
-        <span id="btnIniciarLabel">Iniciar Escáner Rápido</span>
+        <span>Iniciar Escáner</span>
       </button>
 
       <div class="setup-footer">
@@ -729,7 +838,7 @@
         <div id="hdrOperador" class="live-operator">Operador: -</div>
       </div>
       <div class="live-actions">
-        <button id="btnRefreshTotal" type="button" class="counter-badge" title="Toca para sincronizar ahora">
+        <button id="btnRefreshTotal" type="button" class="counter-badge" title="Toca para sincronizar contadores">
           <span class="counter-col">
             <span id="hdrIngresos" class="counter-value">0</span>
             <span class="counter-label">Ing.</span>
@@ -748,17 +857,10 @@
       <button id="btnQuickSwitchMode" type="button" class="btn-switch-mode">Cambiar a SALIDA</button>
     </div>
 
-    <div class="sync-strip">
-      <span id="syncBadge" class="sync-badge" title="Toca para forzar sincronización con Google Sheets">
-        <span class="sync-dot"></span>
-        <span id="syncText">Nube al día</span>
-      </span>
-      <span id="gunModeTag" class="gun-tag">Pistola 0ms</span>
-    </div>
-
     <div class="scanner-body">
       <div id="cameraError" class="alert-inline hidden"></div>
 
+      <!-- Visor de cámara -->
       <section class="camera-card">
         <div id="reader"></div>
         <div class="camera-status-bar">
@@ -773,9 +875,10 @@
       </section>
 
       <p class="camera-hint">
-        Lectura instantánea: apunte al código de barras dentro del recuadro iluminado.
+        Alinee el código de barras del carnet horizontalmente dentro del recuadro.
       </p>
 
+      <!-- Ingreso manual de respaldo (Código o DNI) -->
       <section class="manual-card">
         <h2 class="manual-title">Ingreso manual (Código de matrícula o DNI)</h2>
         <form id="formManual" class="manual-row">
@@ -794,6 +897,7 @@
         </form>
       </section>
 
+      <!-- Últimos registros -->
       <section class="recent-card">
         <h2 class="manual-title">Últimas lecturas en este dispositivo</h2>
         <ul id="recentList" class="recent-list"></ul>
@@ -805,10 +909,10 @@
   <!-- ==================== 3. OVERLAY PROCESANDO ==================== -->
   <div id="processingToast" class="processing-toast hidden" role="status" aria-live="polite">
     <div class="spinner"></div>
-    <div id="processingCode" style="font-size:1.08rem;font-weight:800;">Preparando padrón local...</div>
+    <div id="processingCode" style="font-size:1.1rem;font-weight:800;">Validando registro...</div>
   </div>
 
-  <!-- ==================== 4. TARJETA RESULTADO ALTO CONTRASTE ======================== -->
+  <!-- ==================== 4. TARJETA RESULTADO ALTO CONTRASTE ==================== -->
   <div id="resultOverlay" class="result-overlay hidden" role="alertdialog" aria-modal="true">
     <div id="resultIcon" class="result-icon"></div>
     <div id="resultBadge" class="result-badge">-</div>
@@ -823,7 +927,7 @@
     <div class="progress-track">
       <div id="progressFill" class="progress-fill"></div>
     </div>
-    <div class="result-tap-hint">Toca la pantalla para escanear el siguiente al instante</div>
+    <div class="result-tap-hint">Reanudando escáner automáticamente... (Toca para continuar ahora)</div>
   </div>
 
   <script>
@@ -831,11 +935,7 @@
       'use strict';
 
       const STORAGE_KEY_OPERADOR = 'asistencia_fcs_operador_alias';
-      const STORAGE_KEY_QUEUE = 'asistencia_fcs_sync_queue_v1';
-      const RESUME_OK_MS = 1050;    // Velocidad pistola para registros válidos
-      const RESUME_ALERT_MS = 2100; // Más tiempo para leer duplicados / rechazos
-      const BATCH_DEBOUNCE_MS = 700;
-      const MULTIDOOR_POLL_MS = 18000;
+      const RESUME_DELAY_MS = 2400;
 
       const state = {
         eventos: [],
@@ -843,25 +943,6 @@
         eventoActivo: null,
         tipoMarca: 'INGRESO',
         operador: '',
-        validarPadron: 'SI',
-        permitirDuplicados: 'NO',
-
-        // Caché en memoria (Modo Pistola Instantáneo)
-        fastModeReady: false,
-        padronPorCodigo: {},
-        padronPorDni: {},
-        asistenciasEvento: {}, // codigo -> { hi, hs, est }
-        creditosOtros: {},     // codigo -> creditos en otros eventos
-        statsVivo: { ingresos: 0, completadas: 0, pendientesSalida: 0 },
-
-        // Cola persistente en segundo plano
-        syncQueue: [],
-        syncInFlight: false,
-        syncTimer: null,
-        pollTimer: null,
-        lastSyncError: '',
-
-        // Escáner y audio
         html5QrCode: null,
         cameraRunning: false,
         torchSupported: false,
@@ -876,9 +957,6 @@
         screenSetup: document.getElementById('screenSetup'),
         screenScanner: document.getElementById('screenScanner'),
         setupError: document.getElementById('setupError'),
-        setupQueueBanner: document.getElementById('setupQueueBanner'),
-        setupQueueText: document.getElementById('setupQueueText'),
-        btnSyncSetup: document.getElementById('btnSyncSetup'),
         selectEvento: document.getElementById('selectEvento'),
         eventMetaBox: document.getElementById('eventMetaBox'),
         metaCreditos: document.getElementById('metaCreditos'),
@@ -893,7 +971,6 @@
         rulePadron: document.getElementById('rulePadron'),
         ruleDuplicados: document.getElementById('ruleDuplicados'),
         btnIniciar: document.getElementById('btnIniciar'),
-        btnIniciarLabel: document.getElementById('btnIniciarLabel'),
         btnRecargarConfig: document.getElementById('btnRecargarConfig'),
 
         hdrEvento: document.getElementById('hdrEvento'),
@@ -905,9 +982,6 @@
         modeBanner: document.getElementById('modeBanner'),
         modeBannerText: document.getElementById('modeBannerText'),
         btnQuickSwitchMode: document.getElementById('btnQuickSwitchMode'),
-        syncBadge: document.getElementById('syncBadge'),
-        syncText: document.getElementById('syncText'),
-        gunModeTag: document.getElementById('gunModeTag'),
 
         cameraError: document.getElementById('cameraError'),
         statusDot: document.getElementById('statusDot'),
@@ -935,144 +1009,6 @@
         progressFill: document.getElementById('progressFill')
       };
 
-      /* ==================== UTILIDADES DE HORA Y COLA ==================== */
-      function formatHoraLocal(dateObj) {
-        const d = dateObj || new Date();
-        return String(d.getHours()).padStart(2, '0') + ':' +
-               String(d.getMinutes()).padStart(2, '0') + ':' +
-               String(d.getSeconds()).padStart(2, '0');
-      }
-
-      function cargarColaLocal() {
-        try {
-          const raw = localStorage.getItem(STORAGE_KEY_QUEUE);
-          const arr = raw ? JSON.parse(raw) : [];
-          state.syncQueue = Array.isArray(arr) ? arr : [];
-        } catch (e) {
-          state.syncQueue = [];
-        }
-        actualizarIndicadoresSync();
-      }
-
-      function guardarColaLocal() {
-        try {
-          localStorage.setItem(STORAGE_KEY_QUEUE, JSON.stringify(state.syncQueue));
-        } catch (e) {}
-        actualizarIndicadoresSync();
-      }
-
-      function actualizarIndicadoresSync() {
-        const pend = state.syncQueue.length;
-
-        // En pantalla de inicio
-        if (pend > 0) {
-          el.setupQueueText.textContent = pend + ' lectura(s) pendientes de subir a Sheets';
-          el.setupQueueBanner.classList.remove('hidden');
-        } else {
-          el.setupQueueBanner.classList.add('hidden');
-        }
-
-        // En pantalla de escáner
-        el.syncBadge.classList.remove('sync-busy', 'sync-err');
-        if (state.syncInFlight) {
-          el.syncBadge.classList.add('sync-busy');
-          el.syncText.textContent = 'Guardando en Sheets (' + pend + ')...';
-        } else if (pend > 0 && state.lastSyncError) {
-          el.syncBadge.classList.add('sync-err');
-          el.syncText.textContent = 'En cola local (' + pend + ') — Toca para reintentar';
-        } else if (pend > 0) {
-          el.syncBadge.classList.add('sync-busy');
-          el.syncText.textContent = 'Pendientes de subir: ' + pend;
-        } else {
-          el.syncText.textContent = 'Nube al día';
-        }
-      }
-
-      function encolarMarcacion(item) {
-        state.syncQueue.push(item);
-        guardarColaLocal();
-        programarSincronizacion(BATCH_DEBOUNCE_MS);
-      }
-
-      function programarSincronizacion(delayMs) {
-        clearTimeout(state.syncTimer);
-        state.syncTimer = setTimeout(function () {
-          sincronizarColaAhora();
-        }, delayMs || 0);
-      }
-
-      function sincronizarColaAhora() {
-        if (state.syncInFlight || !state.syncQueue.length) {
-          actualizarIndicadoresSync();
-          return Promise.resolve();
-        }
-
-        const lote = state.syncQueue.slice(0, 40);
-        const idEv = state.eventoActivo ? state.eventoActivo.idEvento : (lote[0] ? lote[0].idEvento : '');
-        state.syncInFlight = true;
-        state.lastSyncError = '';
-        actualizarIndicadoresSync();
-
-        return window.callApi('registrarMarcacionesLote', {
-          idEvento: idEv,
-          items: lote
-        })
-          .then(function (res) {
-            state.syncInFlight = false;
-            if (res && res.ok) {
-              const ackSet = {};
-              (res.ackUids || []).forEach(function (u) { ackSet[u] = true; });
-              state.syncQueue = state.syncQueue.filter(function (q) { return !ackSet[q.clientUid]; });
-              guardarColaLocal();
-
-              // Fusionar estado global multipuerta sin pisar nuevos escaneos aún en cola
-              if (res.asistenciasEvento && state.eventoActivo && idEv === state.eventoActivo.idEvento) {
-                fusionarAsistenciasServidor(res.asistenciasEvento);
-              }
-              if (res.statsEvento && !state.syncQueue.length) {
-                state.statsVivo = res.statsEvento;
-                actualizarContadoresCabecera(state.statsVivo);
-              }
-
-              if (state.syncQueue.length > 0) {
-                programarSincronizacion(350);
-              }
-            } else {
-              state.lastSyncError = (res && res.error) || 'Error al sincronizar';
-              actualizarIndicadoresSync();
-              programarSincronizacion(5000);
-            }
-          })
-          .catch(function (err) {
-            state.syncInFlight = false;
-            state.lastSyncError = err && err.message ? err.message : 'Sin conexión';
-            actualizarIndicadoresSync();
-            programarSincronizacion(5000);
-          });
-      }
-
-      function fusionarAsistenciasServidor(asistSrv) {
-        Object.keys(asistSrv).forEach(function (cod) {
-          const srv = asistSrv[cod];
-          const loc = state.asistenciasEvento[cod];
-          if (!loc || (srv.est === 'COMPLETADA' && loc.est !== 'COMPLETADA')) {
-            state.asistenciasEvento[cod] = srv;
-          }
-        });
-        recalcularStatsLocales();
-      }
-
-      function recalcularStatsLocales() {
-        let ing = 0;
-        let comp = 0;
-        Object.keys(state.asistenciasEvento).forEach(function (cod) {
-          ing++;
-          if (state.asistenciasEvento[cod].est === 'COMPLETADA') comp++;
-        });
-        state.statsVivo = { ingresos: ing, completadas: comp, pendientesSalida: Math.max(0, ing - comp) };
-        actualizarContadoresCabecera(state.statsVivo);
-      }
-
       /* ==================== AUDIO WEB API & VIBRACIÓN ==================== */
       function initAudio() {
         try {
@@ -1094,7 +1030,7 @@
           osc.type = type || 'sine';
           osc.frequency.setValueAtTime(freq, now);
           gain.gain.setValueAtTime(0.001, now);
-          gain.gain.exponentialRampToValueAtTime(gainValue || 0.24, now + 0.012);
+          gain.gain.exponentialRampToValueAtTime(gainValue || 0.22, now + 0.015);
           gain.gain.exponentialRampToValueAtTime(0.001, now + durationMs / 1000);
           osc.connect(gain);
           gain.connect(ctx.destination);
@@ -1103,28 +1039,33 @@
         } catch (e) {}
       }
 
+      function feedbackCaptura() {
+        playTone(1046, 65, 'sine', 0, 0.14);
+        if (navigator.vibrate) navigator.vibrate(35);
+      }
+
       function feedbackExito(esCompletada) {
         if (esCompletada) {
-          playTone(880, 80, 'sine', 0, 0.25);
-          playTone(1174, 80, 'sine', 0.085, 0.25);
-          playTone(1568, 150, 'sine', 0.17, 0.28);
-          if (navigator.vibrate) navigator.vibrate([60, 40, 100]);
+          playTone(880, 90, 'sine', 0, 0.24);
+          playTone(1174, 90, 'sine', 0.1, 0.24);
+          playTone(1568, 170, 'sine', 0.2, 0.26);
+          if (navigator.vibrate) navigator.vibrate([70, 50, 120]);
         } else {
-          playTone(987, 85, 'sine', 0, 0.25);
-          playTone(1396, 130, 'sine', 0.09, 0.25);
-          if (navigator.vibrate) navigator.vibrate(75);
+          playTone(880, 100, 'sine', 0, 0.24);
+          playTone(1318, 150, 'sine', 0.11, 0.24);
+          if (navigator.vibrate) navigator.vibrate(90);
         }
       }
 
       function feedbackAdvertencia() {
-        playTone(520, 110, 'triangle', 0, 0.26);
-        playTone(430, 160, 'triangle', 0.13, 0.26);
-        if (navigator.vibrate) navigator.vibrate([70, 50, 70]);
+        playTone(520, 120, 'triangle', 0, 0.26);
+        playTone(440, 170, 'triangle', 0.15, 0.26);
+        if (navigator.vibrate) navigator.vibrate([80, 60, 80]);
       }
 
       function feedbackError() {
-        playTone(220, 290, 'sawtooth', 0, 0.22);
-        if (navigator.vibrate) navigator.vibrate([160, 60, 160]);
+        playTone(230, 320, 'sawtooth', 0, 0.22);
+        if (navigator.vibrate) navigator.vibrate([180, 70, 180]);
       }
 
       /* ==================== CONFIGURACIÓN INICIAL ==================== */
@@ -1182,8 +1123,13 @@
         el.selectEvento.innerHTML = '<option value="">Cargando eventos activos...</option>';
         el.eventMetaBox.classList.add('hidden');
 
-        window.callApi('obtenerConfiguracionInicial', {})
-          .then(function (res) {
+        if (typeof google === 'undefined' || !google.script || !google.script.run) {
+          showSetupError('Esta página debe ejecutarse desde la Web App publicada en Google Apps Script.');
+          return;
+        }
+
+        google.script.run
+          .withSuccessHandler(function (res) {
             if (!res || !res.ok) {
               showSetupError((res && res.error) || 'No se pudo cargar la configuración.');
               el.selectEvento.innerHTML = '<option value="">Sin eventos disponibles</option>';
@@ -1192,11 +1138,9 @@
 
             state.eventos = res.eventos || [];
             state.statsPorEvento = res.statsPorEvento || {};
-            state.validarPadron = res.validarPadron || 'SI';
-            state.permitirDuplicados = res.permitirDuplicados || 'NO';
 
-            el.rulePadron.textContent = state.validarPadron === 'SI' ? 'Obligatorio' : 'Abierto';
-            el.ruleDuplicados.textContent = state.permitirDuplicados === 'SI' ? 'Permitidos' : 'Bloqueados';
+            el.rulePadron.textContent = res.validarPadron === 'SI' ? 'Obligatorio' : 'Abierto';
+            el.ruleDuplicados.textContent = res.permitirDuplicados === 'SI' ? 'Permitidos' : 'Bloqueados';
             el.rulesBar.classList.remove('hidden');
 
             if (!state.eventos.length) {
@@ -1216,83 +1160,11 @@
             el.selectEvento.disabled = false;
             actualizarMetaEventoSeleccionado();
           })
-          .catch(function (err) {
-            showSetupError('Error de conexión: ' + (err && err.message ? err.message : err));
+          .withFailureHandler(function (err) {
+            showSetupError('Error de conexión con Google Sheets: ' + (err && err.message ? err.message : err));
             el.selectEvento.innerHTML = '<option value="">Error al cargar</option>';
-          });
-      }
-
-      /* ==================== DESCARGA RÁPIDA DE PADRÓN EN RAM ==================== */
-      function cargarDatosEscanerRapido(idEvento, silencioso) {
-        return window.callApi('obtenerDatosEscanerRapido', { idEvento: idEvento })
-          .then(function (res) {
-            if (!res || !res.ok || !Array.isArray(res.padron)) {
-              if (!silencioso) {
-                state.fastModeReady = false;
-                el.gunModeTag.textContent = 'Modo En Línea';
-              }
-              return false;
-            }
-
-            const porCod = {};
-            const porDni = {};
-            for (let i = 0; i < res.padron.length; i++) {
-              const row = res.padron[i];
-              const est = {
-                codigo: String(row[0] || '').trim().toUpperCase(),
-                dni: String(row[1] || '').trim().toUpperCase(),
-                apellidosNombres: String(row[2] || '').trim() || 'SIN NOMBRE',
-                escuelaPrograma: String(row[3] || '').trim() || '-',
-                ciclo: String(row[4] || '').trim() || '-',
-                estadoHabilitado: String(row[5] || 'SI').trim().toUpperCase() === 'NO' ? 'NO' : 'SI'
-              };
-              if (est.codigo) porCod[est.codigo] = est;
-              if (est.dni) porDni[est.dni] = est;
-            }
-
-            state.padronPorCodigo = porCod;
-            state.padronPorDni = porDni;
-            state.creditosOtros = res.creditosOtrosEventos || {};
-            state.validarPadron = res.validarPadron || state.validarPadron;
-            state.permitirDuplicados = res.permitirDuplicados || state.permitirDuplicados;
-
-            if (!silencioso) {
-              state.asistenciasEvento = res.asistenciasEvento || {};
-              // Reaplicar lecturas pendientes en cola local de este mismo evento
-              reaplicarColaSobreEstadoLocal(idEvento);
-              recalcularStatsLocales();
-            } else {
-              fusionarAsistenciasServidor(res.asistenciasEvento || {});
-            }
-
-            state.fastModeReady = true;
-            el.gunModeTag.textContent = 'Pistola 0ms (' + res.padron.length + ')';
-            return true;
           })
-          .catch(function () {
-            if (!silencioso) {
-              state.fastModeReady = false;
-              el.gunModeTag.textContent = 'Modo En Línea';
-            }
-            return false;
-          });
-      }
-
-      function reaplicarColaSobreEstadoLocal(idEvento) {
-        state.syncQueue.forEach(function (q) {
-          if (q.idEvento !== idEvento) return;
-          const id = String(q.identificador || '').trim().toUpperCase();
-          const est = state.padronPorCodigo[id] || state.padronPorDni[id] || null;
-          const cod = est ? est.codigo : id;
-          const hora = q.horaLocal || '--:--:--';
-          if (q.tipoMarca === 'INGRESO' && !state.asistenciasEvento[cod]) {
-            const comp = state.eventoActivo && state.eventoActivo.requiereSalida === 'NO';
-            state.asistenciasEvento[cod] = { hi: hora, hs: comp ? hora : '', est: comp ? 'COMPLETADA' : 'PENDIENTE_SALIDA' };
-          } else if (q.tipoMarca === 'SALIDA' && state.asistenciasEvento[cod]) {
-            state.asistenciasEvento[cod].hs = hora;
-            state.asistenciasEvento[cod].est = 'COMPLETADA';
-          }
-        });
+          .obtenerConfiguracionInicial();
       }
 
       /* ==================== ESCÁNER Y CÁMARA ==================== */
@@ -1343,7 +1215,7 @@
 
         if (typeof Html5Qrcode === 'undefined') {
           setScannerStatus('Lector de cámara no disponible', 'error');
-          showCameraError('No se pudo cargar la librería de escaneo. Verifique conexión o use el ingreso manual.');
+          showCameraError('No se pudo cargar la librería de escaneo. Puede usar el ingreso manual por Código o DNI.');
           return;
         }
 
@@ -1373,46 +1245,21 @@
         }
 
         const scanConfig = {
-          fps: 20,
+          fps: 15,
           qrbox: { width: qrboxWidth, height: qrboxHeight },
           experimentalFeatures: { useBarCodeDetectorIfSupported: true }
         };
 
-        const onStartOk = function () {
-          state.cameraRunning = true;
-          setScannerStatus('Listo — Escaneo instantáneo', 'ok');
-          verificarSoporteLinterna();
-        };
-
-        const onStartFail = function (err) {
-          setScannerStatus('Cámara no disponible', 'error');
-          const detalle = err && err.message ? err.message : String(err || '');
-          showCameraError(
-            'No se pudo acceder a la cámara trasera. Conceda permiso de cámara o utilice el ingreso manual. ' +
-            (detalle ? '(' + detalle + ')' : '')
-          );
-        };
-
         state.html5QrCode
           .start({ facingMode: 'environment' }, scanConfig, onScanSuccess, function () {})
-          .then(onStartOk)
+          .then(function () {
+            state.cameraRunning = true;
+            setScannerStatus('Listo para escanear', 'ok');
+            verificarSoporteLinterna();
+          })
           .catch(function () {
-            Html5Qrcode.getCameras()
-              .then(function (cameras) {
-                if (!cameras || !cameras.length) {
-                  onStartFail('No se detectaron cámaras.');
-                  return;
-                }
-                const backCam = cameras.find(function (c) {
-                  return /back|rear|traser|environment/i.test(c.label || '');
-                }) || cameras[cameras.length - 1];
-
-                state.html5QrCode
-                  .start(backCam.id, scanConfig, onScanSuccess, function () {})
-                  .then(onStartOk)
-                  .catch(onStartFail);
-              })
-              .catch(onStartFail);
+            setScannerStatus('Cámara no disponible', 'error');
+            showCameraError('No se pudo acceder a la cámara trasera. Verifique los permisos o utilice el ingreso manual de respaldo.');
           });
       }
 
@@ -1468,8 +1315,6 @@
       }
 
       function detenerCamara(callback) {
-        clearInterval(state.pollTimer);
-        state.pollTimer = null;
         if (state.html5QrCode && state.cameraRunning) {
           state.html5QrCode.stop().then(function () {
             try { state.html5QrCode.clear(); } catch (e) {}
@@ -1495,171 +1340,63 @@
         procesarMarcacion(codigoLimpio, 'CAMARA');
       }
 
-      /* ==================== VALIDACIÓN LOCAL INSTANTÁNEA (0ms) ==================== */
-      function validarLocalInstantaneo(identificador, origen) {
-        const ahora = new Date();
-        const horaStr = formatHoraLocal(ahora);
-        const idNorm = String(identificador || '').trim().toUpperCase();
-        const ev = state.eventoActivo;
-        const tipoMarca = state.tipoMarca;
-
-        const est = state.padronPorCodigo[idNorm] || state.padronPorDni[idNorm] || null;
-        const codigoCanonico = est ? est.codigo : idNorm;
-        const dniCanonico = est ? est.dni : '';
-        const nombreEst = est ? est.apellidosNombres : 'NO REGISTRADO';
-        const escuelaEst = est ? est.escuelaPrograma : '-';
-        const cicloEst = est ? est.ciclo : '-';
-
-        const existente = state.asistenciasEvento[codigoCanonico] || null;
-        const credOtros = Number(state.creditosOtros[codigoCanonico] || 0);
-        const credEvento = Number(ev.creditos || 0);
-
-        let status = '';
-        let mensaje = '';
-        let asistenciaCompletada = false;
-        let creditosOtorgados = 0;
-        let horaIngreso = existente ? existente.hi : '';
-
-        if (state.validarPadron === 'SI' && !est) {
-          status = 'NO_ENCONTRADO';
-          mensaje = 'Código o DNI no encontrado en el padrón 2026B';
-        } else if (state.validarPadron === 'SI' && est && est.estadoHabilitado !== 'SI') {
-          status = 'INHABILITADO';
-          mensaje = 'Estudiante inhabilitado en el padrón';
-        } else if (tipoMarca === 'INGRESO') {
-          if (existente && state.permitirDuplicados === 'NO') {
-            status = 'DUPLICADO';
-            mensaje = 'INGRESO ya registrado previamente a las ' + (existente.hi || '--:--:--');
-          } else {
-            status = 'INGRESO_OK';
-            horaIngreso = horaStr;
-            if (ev.requiereSalida === 'NO') {
-              asistenciaCompletada = true;
-              creditosOtorgados = credEvento;
-              mensaje = 'Asistencia COMPLETADA (+' + credEvento.toFixed(2) + ' créd.)';
-              state.asistenciasEvento[codigoCanonico] = { hi: horaStr, hs: horaStr, est: 'COMPLETADA' };
-            } else {
-              asistenciaCompletada = false;
-              creditosOtorgados = 0;
-              mensaje = 'Ingreso registrado. Marque SALIDA al finalizar (+' + credEvento.toFixed(2) + ' créd.)';
-              state.asistenciasEvento[codigoCanonico] = { hi: horaStr, hs: '', est: 'PENDIENTE_SALIDA' };
-            }
-          }
-        } else {
-          // SALIDA
-          if (ev.requiereSalida === 'NO') {
-            status = 'DUPLICADO';
-            mensaje = 'Este evento no requiere registro de salida (se completa con el ingreso).';
-          } else if (!existente) {
-            status = 'SIN_INGRESO';
-            mensaje = 'No registra INGRESO previo en este evento. No se puede marcar salida.';
-          } else if ((existente.est === 'COMPLETADA' || existente.hs) && state.permitirDuplicados === 'NO') {
-            status = 'DUPLICADO';
-            mensaje = 'SALIDA ya registrada previamente a las ' + (existente.hs || '--:--:--');
-          } else {
-            status = 'SALIDA_OK';
-            asistenciaCompletada = true;
-            creditosOtorgados = credEvento;
-            mensaje = '¡Asistencia COMPLETADA! +' + credEvento.toFixed(2) + ' créditos acreditados';
-            state.asistenciasEvento[codigoCanonico] = { hi: existente.hi || horaStr, hs: horaStr, est: 'COMPLETADA' };
-          }
-        }
-
-        recalcularStatsLocales();
-
-        // Encolar para guardado real en Google Sheets en segundo plano (incluye auditoría)
-        encolarMarcacion({
-          clientUid: ahora.getTime() + '-' + Math.random().toString(36).slice(2, 8),
-          identificador: idNorm,
-          idEvento: ev.idEvento,
-          tipoMarca: tipoMarca,
-          operador: state.operador,
-          origen: origen,
-          timestampIso: ahora.toISOString(),
-          horaLocal: horaStr
-        });
-
-        const credEnEsteEvento = (state.asistenciasEvento[codigoCanonico] && state.asistenciasEvento[codigoCanonico].est === 'COMPLETADA')
-          ? credEvento : 0;
-
-        return {
-          status: status,
-          mensaje: mensaje,
-          tipoMarca: tipoMarca,
-          estudiante: nombreEst,
-          escuela: escuelaEst,
-          ciclo: cicloEst,
-          codigo: codigoCanonico,
-          dni: dniCanonico,
-          hora: horaStr,
-          horaIngreso: horaIngreso,
-          creditosEvento: credEvento,
-          creditosOtorgados: creditosOtorgados,
-          creditosAcumulados: Math.round((credOtros + credEnEsteEvento) * 100) / 100,
-          asistenciaCompletada: asistenciaCompletada,
-          statsEvento: state.statsVivo
-        };
-      }
-
-      /* ==================== PROCESAR MARCACIÓN ==================== */
+      /* ==================== REGISTRO EN SERVIDOR ==================== */
       function procesarMarcacion(identificador, origen) {
         if (state.isProcessing || !state.eventoActivo) return;
         state.isProcessing = true;
+        feedbackCaptura();
 
         if (state.html5QrCode && state.cameraRunning) {
           try { state.html5QrCode.pause(true); } catch (e) {}
         }
-        el.btnRegistrarManual.disabled = true;
 
-        // MODO PISTOLA INSTANTÁNEO (0ms)
-        if (state.fastModeReady) {
-          const resLocal = validarLocalInstantaneo(identificador, origen);
-          mostrarResultado(resLocal);
-          return;
-        }
-
-        // Respaldo clásico en línea (solo si no se descargó caché)
         setScannerStatus('Validando ' + state.tipoMarca + '...', 'busy');
         el.processingCode.textContent = 'Registrando ' + state.tipoMarca + ': ' + identificador.toUpperCase();
         el.processingToast.classList.remove('hidden');
+        el.btnRegistrarManual.disabled = true;
 
-        window.callApi('registrarMarcacion', {
-          identificador: identificador,
-          idEvento: state.eventoActivo.idEvento,
-          tipoMarca: state.tipoMarca,
-          operador: state.operador,
-          origen: origen
-        })
-          .then(function (res) {
+        google.script.run
+          .withSuccessHandler(function (res) {
             el.processingToast.classList.add('hidden');
             mostrarResultado(res || {
               status: 'ERROR',
               mensaje: 'Respuesta vacía del servidor.',
-              estudiante: '-', escuela: '-', ciclo: '-',
+              estudiante: '-',
+              escuela: '-',
+              ciclo: '-',
               codigo: identificador.toUpperCase(),
-              hora: formatHoraLocal()
+              hora: '--:--:--'
             });
           })
-          .catch(function (err) {
+          .withFailureHandler(function (err) {
             el.processingToast.classList.add('hidden');
             mostrarResultado({
               status: 'ERROR',
-              mensaje: 'Error de red: ' + (err && err.message ? err.message : 'Verifique conexión'),
-              estudiante: '-', escuela: '-', ciclo: '-',
+              mensaje: 'Error de red: ' + (err && err.message ? err.message : 'Verifique conexión a internet'),
+              estudiante: '-',
+              escuela: '-',
+              ciclo: '-',
               codigo: identificador.toUpperCase(),
-              hora: formatHoraLocal()
+              hora: '--:--:--'
             });
+          })
+          .registrarMarcacion({
+            identificador: identificador,
+            idEvento: state.eventoActivo.idEvento,
+            tipoMarca: state.tipoMarca,
+            operador: state.operador,
+            origen: origen
           });
       }
 
       function iconoSvg(tipo) {
         if (tipo === 'ok') {
-          return '<svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
+          return '<svg width="50" height="50" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
         }
         if (tipo === 'warn') {
-          return '<svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>';
+          return '<svg width="50" height="50" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>';
         }
-        return '<svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>';
+        return '<svg width="50" height="50" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>';
       }
 
       function mostrarResultado(res) {
@@ -1668,21 +1405,18 @@
         let badge = 'REGISTRO RECHAZADO';
         let iconType = 'err';
         let recentClass = 'err';
-        let delayMs = RESUME_ALERT_MS;
 
         if (st === 'SALIDA_OK' || (st === 'INGRESO_OK' && res.asistenciaCompletada)) {
           theme = 'theme-complete';
           badge = 'ASISTENCIA COMPLETADA';
           iconType = 'ok';
           recentClass = 'ok';
-          delayMs = RESUME_OK_MS;
           feedbackExito(true);
         } else if (st === 'INGRESO_OK') {
           theme = 'theme-ok';
           badge = 'INGRESO REGISTRADO';
           iconType = 'ok';
           recentClass = 'ok';
-          delayMs = RESUME_OK_MS;
           feedbackExito(false);
         } else if (st === 'DUPLICADO') {
           theme = 'theme-warn';
@@ -1691,7 +1425,10 @@
           recentClass = 'warn';
           feedbackAdvertencia();
         } else if (st === 'SIN_INGRESO') {
+          theme = 'theme-err';
           badge = 'SIN INGRESO PREVIO';
+          iconType = 'err';
+          recentClass = 'err';
           feedbackError();
         } else if (st === 'NO_ENCONTRADO') {
           badge = 'NO ENCONTRADO EN PADRÓN';
@@ -1707,7 +1444,9 @@
           feedbackError();
         }
 
-        if (res.statsEvento) actualizarContadoresCabecera(res.statsEvento);
+        if (res.statsEvento) {
+          actualizarContadoresCabecera(res.statsEvento);
+        }
 
         agregarHistorialReciente({
           tipoMarca: res.tipoMarca || state.tipoMarca,
@@ -1743,13 +1482,13 @@
           el.resultTime.textContent = 'Hora: ' + (res.hora || '--:--:--');
         }
 
-        el.progressFill.style.animation = 'none';
+        el.progressFill.classList.remove('running');
         void el.progressFill.offsetWidth;
-        el.progressFill.style.animation = 'countdown ' + (delayMs / 1000) + 's linear forwards';
+        el.progressFill.classList.add('running');
         el.resultOverlay.classList.remove('hidden');
 
         clearTimeout(state.resumeTimer);
-        state.resumeTimer = setTimeout(reanudarEscaner, delayMs);
+        state.resumeTimer = setTimeout(reanudarEscaner, RESUME_DELAY_MS);
       }
 
       function reanudarEscaner() {
@@ -1761,7 +1500,7 @@
 
         if (state.html5QrCode && state.cameraRunning) {
           try { state.html5QrCode.resume(); } catch (e) {}
-          setScannerStatus('Listo — Escaneo instantáneo', 'ok');
+          setScannerStatus('Listo para escanear', 'ok');
         } else {
           setScannerStatus('Modo manual activo', 'busy');
         }
@@ -1810,12 +1549,29 @@
         });
       }
 
+      function refrescarTotalServidor() {
+        if (!state.eventoActivo) return;
+        google.script.run
+          .withSuccessHandler(function (res) {
+            if (res && res.ok) {
+              actualizarContadoresCabecera(res);
+            }
+          })
+          .obtenerResumenEventoVivo(state.eventoActivo.idEvento);
+      }
+
       /* ==================== EVENTOS UI ==================== */
       el.selectEvento.addEventListener('change', actualizarMetaEventoSeleccionado);
-      el.btnModeIngreso.addEventListener('click', function () { seleccionarModoSetup('INGRESO'); });
-      el.btnModeSalida.addEventListener('click', function () { if (!el.btnModeSalida.disabled) seleccionarModoSetup('SALIDA'); });
+
+      el.btnModeIngreso.addEventListener('click', function () {
+        seleccionarModoSetup('INGRESO');
+      });
+
+      el.btnModeSalida.addEventListener('click', function () {
+        if (!el.btnModeSalida.disabled) seleccionarModoSetup('SALIDA');
+      });
+
       el.btnRecargarConfig.addEventListener('click', cargarConfiguracion);
-      el.btnSyncSetup.addEventListener('click', function () { sincronizarColaAhora(); });
 
       el.btnIniciar.addEventListener('click', function () {
         if (!state.eventoActivo) {
@@ -1827,92 +1583,41 @@
         try { localStorage.setItem(STORAGE_KEY_OPERADOR, operador); } catch (e) {}
 
         initAudio();
-        el.btnIniciar.disabled = true;
-        el.processingCode.textContent = 'Descargando padrón para escaneo instantáneo...';
-        el.processingToast.classList.remove('hidden');
 
-        cargarDatosEscanerRapido(state.eventoActivo.idEvento, false)
-          .then(function () {
-            el.processingToast.classList.add('hidden');
-            el.btnIniciar.disabled = false;
+        el.hdrEvento.textContent = state.eventoActivo.nombre;
+        el.hdrOperador.textContent = 'Operador: ' + state.operador;
+        actualizarContadoresCabecera(state.statsPorEvento[state.eventoActivo.idEvento] || { ingresos: 0, completadas: 0 });
+        actualizarBannerModo();
 
-            el.hdrEvento.textContent = state.eventoActivo.nombre;
-            el.hdrOperador.textContent = 'Operador: ' + state.operador;
-            actualizarBannerModo();
-            actualizarIndicadoresSync();
+        el.screenSetup.classList.add('hidden');
+        el.screenScanner.classList.remove('hidden');
 
-            el.screenSetup.classList.add('hidden');
-            el.screenScanner.classList.remove('hidden');
-
-            iniciarCamara();
-
-            // Si había cola pendiente de antes, subirla ya
-            if (state.syncQueue.length > 0) programarSincronizacion(300);
-
-            // Sincronización periódica multipuerta en segundo plano
-            clearInterval(state.pollTimer);
-            state.pollTimer = setInterval(function () {
-              if (!state.syncInFlight && state.eventoActivo) {
-                if (state.syncQueue.length > 0) {
-                  sincronizarColaAhora();
-                } else {
-                  cargarDatosEscanerRapido(state.eventoActivo.idEvento, true);
-                }
-              }
-            }, MULTIDOOR_POLL_MS);
-          });
+        iniciarCamara();
+        refrescarTotalServidor();
       });
 
       el.btnQuickSwitchMode.addEventListener('click', function () {
         if (state.isProcessing || !state.eventoActivo || state.eventoActivo.requiereSalida === 'NO') return;
         state.tipoMarca = state.tipoMarca === 'INGRESO' ? 'SALIDA' : 'INGRESO';
         actualizarBannerModo();
-        playTone(state.tipoMarca === 'SALIDA' ? 660 : 880, 80, 'sine', 0, 0.16);
+        playTone(state.tipoMarca === 'SALIDA' ? 660 : 880, 90, 'sine', 0, 0.16);
       });
 
       el.btnSalir.addEventListener('click', function () {
         clearTimeout(state.resumeTimer);
         state.isProcessing = false;
         el.resultOverlay.classList.add('hidden');
+        el.processingToast.classList.add('hidden');
 
-        const salirPantalla = function () {
-          detenerCamara(function () {
-            el.screenScanner.classList.add('hidden');
-            el.screenSetup.classList.remove('hidden');
-            cargarConfiguracion();
-          });
-        };
-
-        if (state.syncQueue.length > 0) {
-          el.processingCode.textContent = 'Subiendo ' + state.syncQueue.length + ' lectura(s) pendientes a Sheets...';
-          el.processingToast.classList.remove('hidden');
-          sincronizarColaAhora().then(function () {
-            el.processingToast.classList.add('hidden');
-            salirPantalla();
-          });
-        } else {
-          salirPantalla();
-        }
+        detenerCamara(function () {
+          el.screenScanner.classList.add('hidden');
+          el.screenSetup.classList.remove('hidden');
+          cargarConfiguracion();
+        });
       });
 
       el.btnTorch.addEventListener('click', toggleLinterna);
-
-      el.btnRefreshTotal.addEventListener('click', function () {
-        if (!state.eventoActivo) return;
-        if (state.syncQueue.length > 0) {
-          sincronizarColaAhora();
-        } else {
-          cargarDatosEscanerRapido(state.eventoActivo.idEvento, true);
-        }
-      });
-
-      el.syncBadge.addEventListener('click', function () {
-        if (state.syncQueue.length > 0) {
-          sincronizarColaAhora();
-        } else if (state.eventoActivo) {
-          cargarDatosEscanerRapido(state.eventoActivo.idEvento, true);
-        }
-      });
+      el.btnRefreshTotal.addEventListener('click', refrescarTotalServidor);
 
       el.formManual.addEventListener('submit', function (e) {
         e.preventDefault();
@@ -1924,16 +1629,11 @@
 
       el.resultOverlay.addEventListener('click', reanudarEscaner);
 
-      window.addEventListener('online', function () {
-        if (state.syncQueue.length > 0) programarSincronizacion(500);
-      });
-
       try {
         const savedOp = localStorage.getItem(STORAGE_KEY_OPERADOR);
         if (savedOp) el.inputOperador.value = savedOp;
       } catch (e) {}
 
-      cargarColaLocal();
       cargarConfiguracion();
     })();
   </script>
