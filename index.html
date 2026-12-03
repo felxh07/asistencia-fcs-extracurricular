@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Escáner de Asistencia FCS v2.6</title>
+  <title>Escáner de Asistencia FCS v2.7</title>
   <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
   <script src="./config.js"></script>
   <style>
@@ -852,7 +852,7 @@
           <path d="M15 5v14"/><path d="M19 5v14"/><path d="M21 5v14"/>
         </svg>
       </div>
-      <h1>Escáner de Asistencia FCS <span class="version-chip">v2.6</span></h1>
+      <h1>Escáner de Asistencia FCS <span class="version-chip">v2.7</span></h1>
       <p>Modo Pistola HD — Semestre 2026B</p>
     </div>
 
@@ -963,7 +963,7 @@
         <span class="sync-dot"></span>
         <span id="syncText">Nube al día</span>
       </span>
-      <span id="gunModeTag" class="gun-tag">v2.6 · Pistola 0ms</span>
+      <span id="gunModeTag" class="gun-tag">v2.7 · Pistola 0ms</span>
     </div>
 
     <div class="scanner-body">
@@ -1067,10 +1067,11 @@
     (function () {
       'use strict';
 
-      const APP_VERSION = 'v2.6';
+      const APP_VERSION = 'v2.7';
       const STORAGE_KEY_OPERADOR = 'asistencia_fcs_operador_alias';
       const STORAGE_KEY_PREFS = 'asistencia_fcs_prefs_v1';
       const STORAGE_KEY_PADRON_CACHE = 'asistencia_fcs_padron_cache_v1';
+      const STORAGE_KEY_ACTIVE_SESSION = 'asistencia_fcs_active_session_v1';
       const STORAGE_KEY_QUEUE = 'asistencia_fcs_sync_queue_v1';
       const STORAGE_KEY_CAMERA_ID = 'asistencia_fcs_camera_id_v2';
       const PADRON_CACHE_TTL_MS = 12 * 60 * 60 * 1000; // 12 horas
@@ -1117,6 +1118,7 @@
         lastStatusReady: 'Listo — Escaneo HD',
         cameraRunning: false,
         cameraPaused: false,
+        cameraPausedManually: false,
         rearCameras: [],
         currentCamIdx: 0,
         selectedCameraId: '',
@@ -2163,9 +2165,10 @@
         detenerStreamCamara(callback);
       }
 
-      function pausarCamaraDescanso(titulo, descripcion) {
+      function pausarCamaraDescanso(titulo, descripcion, esManual) {
         if (!state.enEscaner) return;
         state.cameraPaused = true;
+        if (esManual === true) state.cameraPausedManually = true;
         el.pausedTitle.textContent = titulo || 'Cámara en descanso';
         el.pausedDesc.textContent = descripcion || 'Cámara apagada para ahorrar batería. El padrón sigue cargado y el ingreso manual sigue disponible.';
         el.cameraPausedBox.classList.remove('hidden');
@@ -2177,6 +2180,7 @@
       function reanudarCamaraDesdeDescanso() {
         if (!state.enEscaner) return;
         state.cameraPaused = false;
+        state.cameraPausedManually = false;
         el.cameraPausedBox.classList.add('hidden');
         actualizarBotonCamara();
         initAudio();
@@ -2485,6 +2489,7 @@
         state.recentItems.unshift(item);
         if (state.recentItems.length > 5) state.recentItems.pop();
         renderHistorialReciente();
+        guardarSesionActiva();
       }
 
       function renderHistorialReciente() {
@@ -2523,12 +2528,70 @@
         });
       }
 
-      /* ==================== NAVEGACIÓN SEGURA (HISTORIAL / ATRÁS) ==================== */
+      /* ==================== SESIÓN ACTIVA Y NAVEGACIÓN SEGURA ==================== */
+      function guardarSesionActiva() {
+        if (!state.enEscaner || !state.eventoActivo) return;
+        try {
+          localStorage.setItem(STORAGE_KEY_ACTIVE_SESSION, JSON.stringify({
+            active: true,
+            savedAt: Date.now(),
+            eventoActivo: state.eventoActivo,
+            tipoMarca: state.tipoMarca,
+            operador: state.operador,
+            recentItems: state.recentItems.slice(0, 5)
+          }));
+        } catch (e) {}
+      }
+
+      function limpiarSesionActiva() {
+        try { localStorage.removeItem(STORAGE_KEY_ACTIVE_SESSION); } catch (e) {}
+      }
+
+      function intentarRestaurarSesionActiva() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY_ACTIVE_SESSION);
+          if (!raw) return false;
+          const ses = JSON.parse(raw);
+          if (!ses || !ses.active || !ses.eventoActivo || !ses.eventoActivo.idEvento) return false;
+          if (Date.now() - (ses.savedAt || 0) > PADRON_CACHE_TTL_MS) {
+            limpiarSesionActiva();
+            return false;
+          }
+
+          const cache = leerCachePadronLocal();
+          if (!cache || !cache.padron || !cache.padron.length) return false;
+
+          state.eventoActivo = ses.eventoActivo;
+          state.tipoMarca = ses.tipoMarca === 'SALIDA' ? 'SALIDA' : 'INGRESO';
+          state.operador = ses.operador || 'Puerta General';
+          state.recentItems = Array.isArray(ses.recentItems) ? ses.recentItems : [];
+
+          indexarPadronEnMemoria(cache.padron);
+          state.creditosOtros = cache.creditosOtrosEventos || {};
+          state.validarPadron = cache.validarPadron || 'SI';
+          state.permitirDuplicados = cache.permitirDuplicados || 'NO';
+          state.asistenciasEvento = (cache.idEvento === state.eventoActivo.idEvento && cache.asistenciasEvento)
+            ? cache.asistenciasEvento : {};
+          reaplicarColaSobreEstadoLocal(state.eventoActivo.idEvento);
+          recalcularStatsLocales();
+          renderHistorialReciente();
+          el.gunModeTag.textContent = APP_VERSION + ' · Pistola 0ms (' + cache.padron.length + ')';
+
+          abrirPantallaEscaner();
+          cargarDatosEscanerRapido(state.eventoActivo.idEvento, true);
+          return true;
+        } catch (e) {
+          return false;
+        }
+      }
+
       function abrirPantallaEscaner() {
         state.enEscaner = true;
         state.cameraPaused = false;
+        state.cameraPausedManually = false;
         el.cameraPausedBox.classList.add('hidden');
         actualizarBotonCamara();
+        guardarSesionActiva();
 
         el.hdrEvento.textContent = state.eventoActivo.nombre;
         el.hdrOperador.textContent = 'Operador: ' + state.operador;
@@ -2564,6 +2627,8 @@
         if (!state.enEscaner) return;
         state.enEscaner = false;
         state.cameraPaused = false;
+        state.cameraPausedManually = false;
+        limpiarSesionActiva();
         clearTimeout(state.resumeTimer);
         state.isProcessing = false;
         el.resultOverlay.classList.add('hidden');
@@ -2667,6 +2732,7 @@
         if (state.isProcessing || !state.eventoActivo || state.eventoActivo.requiereSalida === 'NO') return;
         state.tipoMarca = state.tipoMarca === 'INGRESO' ? 'SALIDA' : 'INGRESO';
         guardarPrefs();
+        guardarSesionActiva();
         actualizarBannerModo();
         playTone(state.tipoMarca === 'SALIDA' ? 660 : 880, 80, 'sine', 0, 0.16);
       });
@@ -2679,7 +2745,7 @@
         if (state.cameraPaused) {
           reanudarCamaraDesdeDescanso();
         } else {
-          pausarCamaraDescanso();
+          pausarCamaraDescanso(null, null, true);
         }
       });
 
@@ -2731,13 +2797,21 @@
         }
       });
 
-      // Ahorro automático de batería si el operador minimiza el navegador o bloquea la pantalla
+      // Al cambiar a WhatsApp/minimizar apaga cámara; al volver la reanuda sola (salvo que el operador la pausara manualmente)
       document.addEventListener('visibilitychange', function () {
-        if (document.hidden && state.enEscaner && !state.cameraPaused) {
-          pausarCamaraDescanso(
-            'Cámara pausada automáticamente',
-            'Se apagó la cámara al minimizar o bloquear la pantalla para ahorrar batería. Toque para continuar escaneando.'
-          );
+        if (!state.enEscaner) return;
+        if (document.hidden) {
+          if (!state.cameraPaused) {
+            pausarCamaraDescanso(
+              'Cámara pausada al cambiar de app',
+              'Se apagó la cámara mientras estaba fuera. Se reanudará automáticamente o toque Activar Cámara.',
+              false
+            );
+          }
+        } else {
+          if (state.cameraPaused && !state.cameraPausedManually) {
+            reanudarCamaraDesdeDescanso();
+          }
         }
       });
 
@@ -2748,7 +2822,10 @@
       cargarPrefs();
       cargarColaLocal();
       actualizarIndicadorCacheSetup();
-      cargarConfiguracion();
+      // Si Android recargó la pestaña al volver de WhatsApp, restaurar directamente el escáner sin pasar por el combobox
+      if (!intentarRestaurarSesionActiva()) {
+        cargarConfiguracion();
+      }
     })();
   </script>
 </body>
