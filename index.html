@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Escáner de Asistencia FCS v2.5</title>
+  <title>Escáner de Asistencia FCS v2.6</title>
   <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
   <script src="./config.js"></script>
   <style>
@@ -852,7 +852,7 @@
           <path d="M15 5v14"/><path d="M19 5v14"/><path d="M21 5v14"/>
         </svg>
       </div>
-      <h1>Escáner de Asistencia FCS <span class="version-chip">v2.5</span></h1>
+      <h1>Escáner de Asistencia FCS <span class="version-chip">v2.6</span></h1>
       <p>Modo Pistola HD — Semestre 2026B</p>
     </div>
 
@@ -963,7 +963,7 @@
         <span class="sync-dot"></span>
         <span id="syncText">Nube al día</span>
       </span>
-      <span id="gunModeTag" class="gun-tag">v2.5 · Pistola 0ms</span>
+      <span id="gunModeTag" class="gun-tag">v2.6 · Pistola 0ms</span>
     </div>
 
     <div class="scanner-body">
@@ -990,14 +990,6 @@
             </button>
           </div>
         </div>
-        <div id="zoomBar" class="zoom-bar hidden">
-          <span style="font-weight:800;white-space:nowrap;">Zoom <span id="zoomVal">1.0x</span></span>
-          <input id="zoomSlider" type="range" min="1" max="4" step="0.1" value="1" />
-          <div id="zoomPresets" class="zoom-presets"></div>
-          <button id="btnMacroFocus" type="button" class="btn-macro hidden" title="Alternar enfoque de cerca (Macro) para DNI">
-            Cerca: OFF
-          </button>
-        </div>
         <div class="camera-status-bar">
           <div class="status-pill">
             <span id="statusDot" class="status-dot"></span>
@@ -1018,7 +1010,7 @@
       </section>
 
       <p class="camera-hint">
-        Para códigos pequeños (DNI): mantenga a ~15 cm, use <strong>Zoom 2x</strong> o pruebe <strong>Lente</strong>. Toque el visor para reenfocar.
+        Alinee el código de barras del carnet o DNI en la línea roja. Toque el visor si desea reenfocar.
       </p>
 
       <section class="manual-card">
@@ -1075,13 +1067,12 @@
     (function () {
       'use strict';
 
-      const APP_VERSION = 'v2.5';
+      const APP_VERSION = 'v2.6';
       const STORAGE_KEY_OPERADOR = 'asistencia_fcs_operador_alias';
       const STORAGE_KEY_PREFS = 'asistencia_fcs_prefs_v1';
       const STORAGE_KEY_PADRON_CACHE = 'asistencia_fcs_padron_cache_v1';
       const STORAGE_KEY_QUEUE = 'asistencia_fcs_sync_queue_v1';
-      const STORAGE_KEY_CAMERA_ID = 'asistencia_fcs_camera_id_v1';
-      const STORAGE_KEY_CAMERA_ZOOM = 'asistencia_fcs_camera_zoom_v1';
+      const STORAGE_KEY_CAMERA_ID = 'asistencia_fcs_camera_id_v2';
       const PADRON_CACHE_TTL_MS = 12 * 60 * 60 * 1000; // 12 horas
       const RESUME_OK_MS = 1050;    // Velocidad pistola para registros válidos
       const RESUME_ALERT_MS = 2100; // Más tiempo para leer duplicados / rechazos
@@ -1129,14 +1120,7 @@
         rearCameras: [],
         currentCamIdx: 0,
         selectedCameraId: '',
-        zoomSupported: false,
-        zoomMin: 1,
-        zoomMax: 1,
-        zoomStep: 0.1,
-        currentZoom: 1,
-        macroSupported: false,
-        macroOn: false,
-        focusDistMin: 0.1,
+        autoSwitchedLens: false,
         torchSupported: false,
         torchOn: false,
         isProcessing: false,
@@ -1188,11 +1172,6 @@
         nativeVideo: document.getElementById('nativeVideo'),
         nativeGuide: document.getElementById('nativeGuide'),
         reader: document.getElementById('reader'),
-        zoomBar: document.getElementById('zoomBar'),
-        zoomVal: document.getElementById('zoomVal'),
-        zoomSlider: document.getElementById('zoomSlider'),
-        zoomPresets: document.getElementById('zoomPresets'),
-        btnMacroFocus: document.getElementById('btnMacroFocus'),
         btnSwitchLens: document.getElementById('btnSwitchLens'),
         cameraPausedBox: document.getElementById('cameraPausedBox'),
         pausedTitle: document.getElementById('pausedTitle'),
@@ -1733,13 +1712,8 @@
         showCameraError('');
         setScannerStatus('Iniciando cámara HD...', 'busy');
         el.btnTorch.classList.add('hidden');
-        el.zoomBar.classList.add('hidden');
-        el.btnMacroFocus.classList.add('hidden');
         state.torchSupported = false;
         state.torchOn = false;
-        state.zoomSupported = false;
-        state.macroSupported = false;
-        state.macroOn = false;
 
         const savedCamId = forcedCameraId || state.selectedCameraId || (function () {
           try { return localStorage.getItem(STORAGE_KEY_CAMERA_ID) || ''; } catch (e) { return ''; }
@@ -1822,9 +1796,7 @@
 
           aplicarEnfoqueContinuo();
           verificarSoporteLinterna();
-          inicializarZoom();
-          inicializarEnfoqueCerca();
-          cargarListaLentesTraseros();
+          cargarListaLentesTraseros(Boolean(savedCamId));
           iniciarBucleDeteccionNativa();
           return true;
         } catch (err) {
@@ -1962,9 +1934,7 @@
           setScannerStatus(state.lastStatusReady, 'ok');
           aplicarEnfoqueContinuo();
           verificarSoporteLinterna();
-          inicializarZoom();
-          inicializarEnfoqueCerca();
-          cargarListaLentesTraseros();
+          cargarListaLentesTraseros(Boolean(savedCamId));
         };
 
         const onStartFail = function (err) {
@@ -2000,56 +1970,7 @@
           });
       }
 
-      function inicializarEnfoqueCerca() {
-        try {
-          const tr = getActiveVideoTrack();
-          if (!tr || typeof tr.getCapabilities !== 'function') return;
-          const caps = tr.getCapabilities();
-          if (caps && caps.focusDistance && caps.focusDistance.max > caps.focusDistance.min &&
-              Array.isArray(caps.focusMode) && caps.focusMode.indexOf('manual') !== -1) {
-            state.macroSupported = true;
-            state.focusDistMin = Number(caps.focusDistance.min) || 0.08;
-            state.macroOn = false;
-            el.btnMacroFocus.textContent = 'Cerca: OFF';
-            el.btnMacroFocus.classList.remove('active');
-            el.btnMacroFocus.classList.remove('hidden');
-            el.zoomBar.classList.remove('hidden');
-          }
-        } catch (e) {}
-      }
-
-      function toggleMacroFocus() {
-        if (!state.cameraRunning || !state.macroSupported) return;
-        const tr = getActiveVideoTrack();
-        if (!tr || typeof tr.applyConstraints !== 'function') return;
-        const activar = !state.macroOn;
-        const constraints = activar
-          ? { advanced: [{ focusMode: 'manual', focusDistance: state.focusDistMin }] }
-          : { advanced: [{ focusMode: 'continuous' }] };
-
-        tr.applyConstraints(constraints)
-          .then(function () {
-            state.macroOn = activar;
-            el.btnMacroFocus.textContent = activar ? 'Cerca: ON' : 'Cerca: OFF';
-            el.btnMacroFocus.classList.toggle('active', activar);
-          })
-          .catch(function () {});
-      }
-
-      function elegirMejorLenteTrasero(cameras) {
-        const rear = cameras.filter(function (c) {
-          const lbl = String(c.label || '');
-          return /back|rear|traser|environment/i.test(lbl) && !/front|user|selfie|frontal/i.test(lbl);
-        });
-        const pool = rear.length ? rear : cameras;
-        const mainCam = pool.find(function (c) {
-          const lbl = String(c.label || '');
-          return (/camera2\s*0\b|main|principal/i.test(lbl) || (/wide/i.test(lbl) && !/ultra/i.test(lbl)));
-        });
-        return mainCam || pool[0];
-      }
-
-      function cargarListaLentesTraseros() {
+      function cargarListaLentesTraseros(hadSavedCam) {
         if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) return;
         navigator.mediaDevices.enumerateDevices()
           .then(function (devices) {
@@ -2057,22 +1978,58 @@
               .filter(function (d) { return d.kind === 'videoinput'; })
               .map(function (d) { return { id: d.deviceId, label: d.label || '' }; });
             if (!cameras.length) return;
+
             const rear = cameras.filter(function (c) {
               return !/front|user|selfie|frontal/i.test(c.label);
             });
             state.rearCameras = rear.length ? rear : cameras;
 
+            const tr = getActiveVideoTrack();
             let activeId = state.selectedCameraId;
+            let hasContinuousAF = true;
+            let hasTorch = false;
             try {
-              const tr = getActiveVideoTrack();
               if (tr && typeof tr.getSettings === 'function') {
                 const settings = tr.getSettings();
                 if (settings && settings.deviceId) activeId = settings.deviceId;
+              }
+              if (tr && typeof tr.getCapabilities === 'function') {
+                const caps = tr.getCapabilities();
+                if (caps) {
+                  hasContinuousAF = Array.isArray(caps.focusMode) && caps.focusMode.indexOf('continuous') !== -1;
+                  hasTorch = Boolean(caps.torch);
+                }
               }
             } catch (e) {}
 
             const idx = state.rearCameras.findIndex(function (c) { return c.id === activeId; });
             state.currentCamIdx = idx >= 0 ? idx : 0;
+
+            // Selección automática inteligente del lente principal con autoenfoque (solo si no hubo elección previa)
+            if (!hadSavedCam && !state.autoSwitchedLens && state.rearCameras.length > 1) {
+              let preferred = state.rearCameras.find(function (c) {
+                return /camera2\s*0\b/i.test(c.label);
+              }) || null;
+
+              if (!preferred && (!hasContinuousAF || !hasTorch)) {
+                preferred = state.rearCameras.find(function (c) { return c.id !== activeId; }) || null;
+              }
+
+              if (!preferred && state.currentCamIdx === 0) {
+                preferred = state.rearCameras[state.rearCameras.length - 1];
+              }
+
+              if (preferred && preferred.id && preferred.id !== activeId) {
+                state.autoSwitchedLens = true;
+                state.selectedCameraId = preferred.id;
+                try { localStorage.setItem(STORAGE_KEY_CAMERA_ID, preferred.id); } catch (e) {}
+                detenerStreamCamara(function () {
+                  iniciarCamara(preferred.id);
+                });
+                return;
+              }
+            }
+
             if (state.rearCameras[state.currentCamIdx]) {
               state.selectedCameraId = state.rearCameras[state.currentCamIdx].id;
             }
@@ -2093,6 +2050,7 @@
         const nextCam = state.rearCameras[state.currentCamIdx];
         if (!nextCam) return;
 
+        state.autoSwitchedLens = true;
         state.selectedCameraId = nextCam.id;
         try { localStorage.setItem(STORAGE_KEY_CAMERA_ID, nextCam.id); } catch (e) {}
         el.btnSwitchLens.textContent = 'Lente ' + (state.currentCamIdx + 1) + '/' + state.rearCameras.length;
@@ -2128,9 +2086,7 @@
                 setTimeout(function () {
                   aplicarEnfoqueContinuo();
                   if (state.cameraRunning && !state.cameraPaused) {
-                    const st = tr.getSettings ? tr.getSettings() : null;
-                    const resLabel = (st && st.width && st.height) ? (st.width + '×' + st.height) : 'HD';
-                    setScannerStatus('Listo (' + resLabel + ')', 'ok');
+                    setScannerStatus(state.lastStatusReady || 'Listo — Escaneo HD', 'ok');
                   }
                 }, 450);
               })
@@ -2139,72 +2095,6 @@
             aplicarEnfoqueContinuo();
           }
         } catch (e) {}
-      }
-
-      function inicializarZoom() {
-        try {
-          const tr = getActiveVideoTrack();
-          if (!tr || typeof tr.getCapabilities !== 'function') return;
-          const caps = tr.getCapabilities();
-          if (!caps || !caps.zoom || caps.zoom.max <= caps.zoom.min) {
-            el.zoomBar.classList.add('hidden');
-            state.zoomSupported = false;
-            return;
-          }
-
-          state.zoomSupported = true;
-          state.zoomMin = Number(caps.zoom.min) || 1;
-          state.zoomMax = Math.min(Number(caps.zoom.max) || 1, 5);
-          state.zoomStep = Number(caps.zoom.step) > 0 ? Number(caps.zoom.step) : 0.1;
-
-          el.zoomSlider.min = String(state.zoomMin);
-          el.zoomSlider.max = String(state.zoomMax);
-          el.zoomSlider.step = String(state.zoomStep);
-
-          const presets = [1, 1.5, 2, 3].filter(function (v) { return v >= state.zoomMin && v <= state.zoomMax; });
-          el.zoomPresets.innerHTML = '';
-          presets.forEach(function (val) {
-            const btn = document.createElement('button');
-            btn.type = 'button';
-            btn.className = 'btn-zoom-preset';
-            btn.setAttribute('data-zoom', String(val));
-            btn.textContent = val + 'x';
-            el.zoomPresets.appendChild(btn);
-          });
-
-          let initialZoom = state.zoomMin;
-          try {
-            const savedZ = parseFloat(localStorage.getItem(STORAGE_KEY_CAMERA_ZOOM));
-            if (!isNaN(savedZ) && savedZ >= state.zoomMin && savedZ <= state.zoomMax) {
-              initialZoom = savedZ;
-            }
-          } catch (e) {}
-
-          el.zoomBar.classList.remove('hidden');
-          aplicarZoom(initialZoom, false);
-        } catch (e) {}
-      }
-
-      function aplicarZoom(valor, guardar) {
-        if (!state.cameraRunning || !state.zoomSupported) return;
-        const tr = getActiveVideoTrack();
-        if (!tr || typeof tr.applyConstraints !== 'function') return;
-
-        const z = Math.min(state.zoomMax, Math.max(state.zoomMin, Number(valor) || 1));
-        state.currentZoom = z;
-        el.zoomSlider.value = String(z);
-        el.zoomVal.textContent = z.toFixed(1) + 'x';
-
-        el.zoomPresets.querySelectorAll('.btn-zoom-preset').forEach(function (b) {
-          const pv = parseFloat(b.getAttribute('data-zoom'));
-          b.classList.toggle('active', Math.abs(pv - z) < 0.15);
-        });
-
-        if (guardar !== false) {
-          try { localStorage.setItem(STORAGE_KEY_CAMERA_ZOOM, String(z)); } catch (e) {}
-        }
-
-        tr.applyConstraints({ advanced: [{ zoom: z }] }).catch(function () {});
       }
 
       function verificarSoporteLinterna() {
@@ -2240,13 +2130,8 @@
 
       function detenerStreamCamara(callback) {
         el.btnTorch.classList.add('hidden');
-        el.zoomBar.classList.add('hidden');
-        el.btnMacroFocus.classList.add('hidden');
         state.torchSupported = false;
         state.torchOn = false;
-        state.zoomSupported = false;
-        state.macroSupported = false;
-        state.macroOn = false;
 
         if (state.useNativeEngine || state.nativeStream) {
           detenerStreamNativo();
@@ -2800,18 +2685,7 @@
 
       el.btnResumeCamera.addEventListener('click', reanudarCamaraDesdeDescanso);
       el.btnSwitchLens.addEventListener('click', cambiarLenteTrasero);
-      el.btnMacroFocus.addEventListener('click', toggleMacroFocus);
       el.btnTorch.addEventListener('click', toggleLinterna);
-
-      el.zoomSlider.addEventListener('input', function () {
-        aplicarZoom(parseFloat(el.zoomSlider.value), true);
-      });
-
-      el.zoomPresets.addEventListener('click', function (e) {
-        const btn = e.target.closest('button[data-zoom]');
-        if (!btn) return;
-        aplicarZoom(parseFloat(btn.getAttribute('data-zoom')), true);
-      });
 
       el.cameraViewport.addEventListener('click', function (e) {
         if (e.target.closest('#cameraPausedBox')) return;
